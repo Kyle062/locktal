@@ -17,7 +17,7 @@ export default function useNotificationsSection({ sessionToken }) {
 
       try {
         const result = await listNotifications(sessionToken);
-        setNotifications(result.notifications);
+        setNotifications(result.notifications || []);
         setError("");
       } catch {
         setError("Could not load notifications.");
@@ -54,7 +54,7 @@ export default function useNotificationsSection({ sessionToken }) {
       setNotifications((current) =>
         current.map((item) =>
           item.notification_id === notification.notification_id
-            ? { ...item, read_at: "Read" }
+            ? { ...item, read_at: new Date().toISOString() }
             : item,
         ),
       );

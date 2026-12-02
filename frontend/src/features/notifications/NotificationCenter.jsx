@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import Icon from "../../components/Icon.jsx";
 import NotificationList from "./NotificationList.jsx";
 import useNotificationsSection from "./useNotificationsSection.js";
@@ -29,8 +29,29 @@ export default function NotificationCenter({ sessionToken, onOpenNotifications }
       </button>
 
       {open && (
-        <div className="notification-dropdown" role="region" aria-label="Notification list">
+        <div
+          className="notification-dropdown"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Notification list"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setOpen(false);
+          }}
+        >
+          <div className="notification-dropdown-header">
+            <strong>Notifications</strong>
+            <button
+              type="button"
+              className="notification-dropdown-close"
+              aria-label="Close notifications"
+              onClick={() => setOpen(false)}
+            >
+              <Icon icon={X} size={16} />
+            </button>
+          </div>
+
           <NotificationList {...notifications} />
+
           {onOpenNotifications && (
             <button
               type="button"

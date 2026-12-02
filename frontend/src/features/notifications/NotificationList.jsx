@@ -2,6 +2,10 @@ import { Bell, Check, Inbox, LoaderCircle } from "lucide-react";
 import { formatDateTime } from "../../utils/time.js";
 import Icon from "../../components/Icon.jsx";
 
+function notificationLabel(type) {
+  return String(type || "notification").replaceAll("_", " ");
+}
+
 export default function NotificationList({
   notifications,
   loading,
@@ -10,7 +14,7 @@ export default function NotificationList({
   markRead,
 }) {
   return (
-    <section className="notification-list">
+    <section className="notification-list" aria-label="Notifications" aria-live="polite">
       <div className="section-header">
         <span className="section-icon">
           <Icon icon={Bell} size={18} />
@@ -19,19 +23,19 @@ export default function NotificationList({
       </div>
 
       {loading && (
-        <p>
-          <Icon icon={LoaderCircle} size={15} className="spin" /> Loading
-          notifications...
+        <p className="notification-status">
+          <Icon icon={LoaderCircle} size={15} className="spin" /> Loading notifications...
         </p>
       )}
+
       {error && (
-        <p className="registration-notice" role="alert">
+        <p className="registration-notice notification-error" role="alert">
           {error}
         </p>
       )}
 
       {!loading && !error && notifications.length === 0 && (
-        <div className="empty-state">
+        <div className="empty-state notification-empty">
           <div className="empty-state-icon">
             <Icon icon={Inbox} size={24} />
           </div>
@@ -39,36 +43,34 @@ export default function NotificationList({
         </div>
       )}
 
-      {notifications.map((notification) => (
-        <div
+      {!loading && !error && notifications.map((notification) => (
+        <article
           className={
-            "notification-card" + (notification.read_at ? " read" : "")
+            "notification-card" + (notification.read_at ? " read" : " unread")
           }
           key={notification.notification_id}
         >
-          <span>{notification.message}</span>
-          <small>{formatDateTime(notification.created_at)}</small>
+          <div className="notification-card-main">
+            <span className="notification-type">{notificationLabel(notification.notification_type)}</span>
+            <p className="notification-message">{notification.message}</p>
+            <small>{formatDateTime(notification.created_at)}</small>
+          </div>
 
           {!notification.read_at && (
             <button
               type="button"
-              className="secondary"
+              className="secondary notification-mark-read"
               disabled={markingId === notification.notification_id}
               onClick={() => markRead(notification)}
             >
               {markingId === notification.notification_id ? (
-                <>
-                  <Icon icon={LoaderCircle} size={14} className="spin" />{" "}
-                  Updating...
-                </>
+                <><Icon icon={LoaderCircle} size={14} className="spin" /> Updating...</>
               ) : (
-                <>
-                  <Icon icon={Check} size={14} /> Mark as read
-                </>
+                <><Icon icon={Check} size={14} /> Mark as read</>
               )}
             </button>
           )}
-        </div>
+        </article>
       ))}
     </section>
   );

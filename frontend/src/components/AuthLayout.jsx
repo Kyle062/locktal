@@ -24,7 +24,7 @@ export default function AuthLayout({ children, theme, onThemeChange }) {
 
           <p>
             Sign in with your account key and a trusted device. Connect with
-            people using their private chat key, or look up public profiles.
+            people using their public key and look up public profiles.
           </p>
 
           <div className="auth-features" aria-hidden="true">

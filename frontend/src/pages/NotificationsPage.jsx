@@ -5,7 +5,7 @@ export default function NotificationsPage({ sessionToken }) {
   const notifications = useNotificationsSection({ sessionToken });
 
   return (
-    <div className="ws-section">
+    <div className="ws-section notification-page">
       <NotificationList {...notifications} />
     </div>
   );

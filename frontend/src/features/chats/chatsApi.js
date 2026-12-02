@@ -1,4 +1,6 @@
 import { API_URL, authHeaders, readResponse } from "../../services/httpClient.js";
+import { decryptMessages } from "../../crypto/e2ee.js";
+import { getDevice } from "../../storage/deviceStorage.js";
 
 function normalizeId(value) {
   return String(value || "").trim().toLowerCase();
@@ -58,7 +60,7 @@ export async function listChatHistory(token, currentUserId) {
   });
 
   const result = await readResponse(response);
-  const { decryptMessages } = await import("../../crypto/e2ee.js");
+  const currentDevice = currentUserId ? await getDevice(currentUserId) : null;
   const history = await Promise.all(
     (result.history || []).map(async (item) => {
       if (!item.last_message || !currentUserId) return item;
@@ -73,7 +75,7 @@ export async function listChatHistory(token, currentUserId) {
             recipient_user_id: item.last_message_from_me ? contactId : currentUserId,
           },
         ],
-        currentUserId,
+        currentDevice,
       );
 
       return { ...item, last_message: decrypted.body };

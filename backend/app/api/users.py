@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.chat_keys import (
-    PRIVATE_KEY_PATTERN,
+    PUBLIC_KEY_PATTERN,
     USER_ID_PATTERN,
     find_account_by_key,
     get_public_key,
@@ -69,8 +69,8 @@ def find_user(
     viewer_id = session["user_id"]
     key = request.key.strip().lower()
 
-    if not PRIVATE_KEY_PATTERN.fullmatch(key):
-        raise HTTPException(status_code=400, detail="Invalid key format.")
+    if not PUBLIC_KEY_PATTERN.fullmatch(key):
+        raise HTTPException(status_code=400, detail="Invalid public key format.")
 
     try:
         connection = get_connection()

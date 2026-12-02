@@ -1,14 +1,12 @@
 """Account key pairs.
 
-Each account gets two derived keys that never expose the login secret:
+Each account gets stable derived keys that never expose the login secret:
 
-* the private key is shared only with people you trust. It finds your account
-  and opens a direct chat.
+* the account private key is not used for contact lookup or message encryption.
 * the public key can be shown or posted anywhere. It lets people look up your
   profile and send a message request.
 
-Both keys are derived from the stored account key hash, so they stay stable
-across restarts without extra columns.
+Message encryption uses per-device ECDH keys, not these derived account keys.
 """
 
 import hashlib
@@ -109,8 +107,8 @@ def find_account_by_key(
     key: str,
     exclude_user_id: str | None = None,
 ):
-    """Return (user_id, display_name, key_type) for a key, or None."""
-    if not PRIVATE_KEY_PATTERN.fullmatch(key) and not PUBLIC_KEY_PATTERN.fullmatch(key):
+    """Return (user_id, display_name, key_type) for a public key, or None."""
+    if not PUBLIC_KEY_PATTERN.fullmatch(key):
         return None
 
     column, encrypted = _hash_column(cursor)
@@ -136,15 +134,8 @@ def find_account_by_key(
         if len(stored_hash) != 32:
             continue
 
-        key_type = None
-
-        if secrets.compare_digest(derive_private_key(stored_hash), key):
-            key_type = "private"
-        elif secrets.compare_digest(derive_public_key(stored_hash), key):
-            key_type = "public"
-
-        if key_type:
-            return user_id, display_name, key_type
+        if secrets.compare_digest(derive_public_key(stored_hash), key):
+            return user_id, display_name, "public"
 
     return None
 

@@ -100,7 +100,8 @@ export async function listGroupMessages(token, groupId, userId) {
     }),
   );
 
-  const messages = await decryptMessages(result.messages || [], userId);
+  const currentDevice = await ensureCurrentDeviceEncryptionKey(token, userId);
+  const messages = await decryptMessages(result.messages || [], currentDevice);
   return { ...result, messages };
 }
 
