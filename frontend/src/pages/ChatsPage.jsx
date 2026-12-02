@@ -29,6 +29,7 @@ export default function ChatsPage({
           reloadGroups={onGroupsChanged || (async () => {})}
           onOpenGroup={onOpenGroup}
           initialGroupId={selectedGroup.group_id}
+          fullView
         />
       </div>
     );

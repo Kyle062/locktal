@@ -1993,3 +1993,7 @@
   border-color: var(--ws-accent);
   box-shadow: none;
 }
+
+.group-chat-full-view > *:not(.user-result):not(.registration-notice):not(.warning) { display: none; }
+.group-chat-full-view > .user-result:not(:last-child) { display: none; }
+.group-chat-full-view { margin-top: 16px; }

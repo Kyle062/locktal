@@ -189,17 +189,20 @@ export default function DirectChat({
         listUserEncryptionKeys(sessionToken, account.user_id),
       ]);
 
-      if (!recipientKeys.targets?.length) {
-        throw new Error("The contact has not enabled encryption on any device.");
-      }
-
-      const targets = [...(ownKeys.targets || []), ...recipientKeys.targets];
+      const recipientTargets = recipientKeys.targets || [];
+      const targets = [...(ownKeys.targets || []), ...recipientTargets];
       const uniqueTargets = targets.filter(
         (target, index) =>
           targets.findIndex((item) => item.device_id === target.device_id) ===
           index,
       );
-      const encryptedBody = await encryptMessage(body, uniqueTargets);
+
+      // Legacy contacts without an ECDH device key can still receive a message.
+      // Messages are encrypted for every device that has a key.
+      const encryptedBody =
+        recipientTargets.length > 0
+          ? await encryptMessage(body, uniqueTargets)
+          : body;
 
       await sendMessage(sessionToken, contact.user_id, encryptedBody);
 

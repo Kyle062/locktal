@@ -49,6 +49,7 @@ export default function GroupManager({
   reloadGroups,
   onOpenGroup,
   initialGroupId,
+  fullView = false,
 }) {
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -328,7 +329,7 @@ export default function GroupManager({
   const isPaused = Boolean(activeGroup?.membership_paused);
 
   return (
-    <section className="contacts-list">
+    <section className={`contacts-list ${fullView ? "group-chat-full-view" : ""}`}>
       {invitations.length > 0 && (
         <section className="contacts-list" style={{ marginTop: 0, marginBottom: 16 }}>
           <div className="section-header">
