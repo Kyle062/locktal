@@ -8,11 +8,11 @@ import Sidebar from "../components/Sidebar.jsx";
 import KeyPromptDialog from "../components/KeyPromptDialog.jsx";
 import RightDetailsPanel from "../components/RightDetailsPanel.jsx";
 import Icon from "../components/Icon.jsx";
-import ChatsSection from "../features/chats/ChatsSection.jsx";
-import ContactsSection from "../features/contacts/ContactsSection.jsx";
-import GroupsSection from "../features/groups/GroupsSection.jsx";
-import NotificationsSection from "../features/notifications/NotificationsSection.jsx";
-import ProfileSection from "../features/profile/ProfileSection.jsx";
+import ChatsPage from "./ChatsPage.jsx";
+import ContactsPage from "./ContactsPage.jsx";
+import GroupsPage from "./GroupsPage.jsx";
+import NotificationsPage from "./NotificationsPage.jsx";
+import ProfilePage from "./ProfilePage.jsx";
 import useChatSection from "../features/chats/useChatSection.js";
 import useContactsSection from "../features/contacts/useContactsSection.js";
 import useProfileSection from "../features/profile/useProfileSection.js";
@@ -110,7 +110,7 @@ export default function WorkspacePage({
 
         <div className="ws-body" key={section}>
           {section === "chats" && (
-            <ChatsSection
+            <ChatsPage
               account={account}
               sessionToken={sessionToken}
               selectedContact={chats.selectedContact}
@@ -122,7 +122,7 @@ export default function WorkspacePage({
           )}
 
           {section === "contacts" && (
-            <ContactsSection
+            <ContactsPage
               sessionToken={sessionToken}
               requestsKey={contacts.requestsKey}
               contactsKey={contacts.contactsKey}
@@ -133,15 +133,15 @@ export default function WorkspacePage({
           )}
 
           {section === "groups" && (
-            <GroupsSection sessionToken={sessionToken} account={account} />
+            <GroupsPage sessionToken={sessionToken} account={account} />
           )}
 
           {section === "notifications" && (
-            <NotificationsSection sessionToken={sessionToken} />
+            <NotificationsPage sessionToken={sessionToken} />
           )}
 
           {section === "settings" && (
-            <ProfileSection
+            <ProfilePage
               profile={profile}
               sessionToken={sessionToken}
               account={account}

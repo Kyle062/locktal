@@ -1,9 +1,9 @@
 import { LogOut, Moon, Sun } from "lucide-react";
-import DeviceManager from "./DeviceManager.jsx";
-import ProfileKeysCard from "./ProfileKeysCard.jsx";
-import Icon from "../../components/Icon.jsx";
+import DeviceManager from "../features/profile/DeviceManager.jsx";
+import ProfileKeysCard from "../features/profile/ProfileKeysCard.jsx";
+import Icon from "../components/Icon.jsx";
 
-export default function ProfileSection({
+export default function ProfilePage({
   profile,
   sessionToken,
   account,

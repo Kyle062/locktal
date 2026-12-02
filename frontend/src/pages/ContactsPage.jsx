@@ -1,9 +1,9 @@
-import UserSearch from "./UserSearch.jsx";
-import IncomingRequests from "./IncomingRequests.jsx";
-import ContactsList from "./ContactsList.jsx";
-import BlockedUsers from "./BlockedUsers.jsx";
+import UserSearch from "../features/contacts/UserSearch.jsx";
+import IncomingRequests from "../features/contacts/IncomingRequests.jsx";
+import ContactsList from "../features/contacts/ContactsList.jsx";
+import BlockedUsers from "../features/contacts/BlockedUsers.jsx";
 
-export default function ContactsSection({
+export default function ContactsPage({
   sessionToken,
   requestsKey,
   contactsKey,

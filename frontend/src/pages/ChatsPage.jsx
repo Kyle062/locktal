@@ -1,9 +1,9 @@
 import { MessageSquare } from "lucide-react";
-import Icon from "../../components/Icon.jsx";
-import DirectChat from "./DirectChat.jsx";
-import ChatHistory from "./ChatHistory.jsx";
+import Icon from "../components/Icon.jsx";
+import DirectChat from "../features/chats/DirectChat.jsx";
+import ChatHistory from "../features/chats/ChatHistory.jsx";
 
-export default function ChatsSection({
+export default function ChatsPage({
   account,
   sessionToken,
   selectedContact,

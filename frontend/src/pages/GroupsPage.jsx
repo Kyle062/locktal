@@ -1,7 +1,7 @@
-import GroupManager from "./GroupManager.jsx";
-import useGroupsSection from "./useGroupsSection.js";
+import GroupManager from "../features/groups/GroupManager.jsx";
+import useGroupsSection from "../features/groups/useGroupsSection.js";
 
-export default function GroupsSection({ sessionToken, account }) {
+export default function GroupsPage({ sessionToken, account }) {
   const { groups, invitations, loading, error, reloadGroups } =
     useGroupsSection({ sessionToken });
 
