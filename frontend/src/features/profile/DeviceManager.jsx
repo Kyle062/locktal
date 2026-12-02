@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, LoaderCircle, MonitorSmartphone, Pencil, ShieldOff } from "lucide-react";
+import {
+  AlertTriangle,
+  LoaderCircle,
+  LogOut,
+  MonitorSmartphone,
+  Pencil,
+  ShieldOff,
+} from "lucide-react";
 import {
   listDevices,
+  logoutDevice,
   renameDevice,
   revokeDevice,
-} from "../services/devices.js";
-import Icon from "./Icon.jsx";
-import "../styles/registration.css";
+} from "./profileApi.js";
+import Icon from "../../components/Icon.jsx";
+import { formatDateTime } from "../../utils/time.js";
+import "../../styles/registration.css";
 
 export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) {
   const [devices, setDevices] = useState([]);
@@ -17,6 +26,8 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
   const [saving, setSaving] = useState(false);
   const [confirmRevokeId, setConfirmRevokeId] = useState(null);
   const [revoking, setRevoking] = useState(false);
+  const [signingOutId, setSigningOutId] = useState(null);
+  const [signedOutIds, setSignedOutIds] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,8 +89,7 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
     }
   }
 
-  async function handleRevoke(deviceId) {
-    if (revoking) return;
+  async function handleRevoke(deviceId) {    if (revoking) return;
 
     setRevoking(true);
     setDeviceError("");
@@ -110,6 +120,37 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
     }
   }
 
+  async function handleSignOut(deviceId) {
+    if (signingOutId) return;
+
+    setSigningOutId(deviceId);
+    setDeviceError("");
+
+    try {
+      const result = await logoutDevice(sessionToken, deviceId);
+
+      if (result.was_current) {
+        onCurrentDeviceRevoked();
+        return;
+      }
+
+      setDevices((current) =>
+        current.map((device) =>
+          device.device_id === deviceId
+            ? { ...device, is_signed_in: false }
+            : device,
+        ),
+      );
+      setSignedOutIds((current) =>
+        current.includes(deviceId) ? current : [...current, deviceId],
+      );
+    } catch (error) {
+      setDeviceError(error.message || "Could not sign out that device.");
+    } finally {
+      setSigningOutId(null);
+    }
+  }
+
   return (
     <section className="device-list">
       <div className="section-header">
@@ -134,11 +175,25 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
             <span className={`status-pill ${device.revoked_at ? "revoked" : "active"}`}>
               {device.revoked_at ? "Revoked" : "Active"}
             </span>
-            <span>Added: {device.created_at || "Unknown"}</span>
-            <span>Last activity: {device.last_activity_at || "Unknown"}</span>
+            <span>Added {formatDateTime(device.created_at) || "unknown"}</span>
+            <span>
+              {device.last_activity_at
+                ? `Last active ${formatDateTime(device.last_activity_at)}`
+                : "No activity recorded"}
+            </span>
           </div>
 
-          {editingId === device.device_id ? (
+            {!device.revoked_at && (
+              <div className="device-meta">
+                {(device.is_signed_in === false || signedOutIds.includes(device.device_id)) ? (
+                  <span className="status-pill signed-out">Signed out</span>
+                ) : (
+                  <span className="status-pill active">Signed in</span>
+                )}
+              </div>
+            )}
+
+            {editingId === device.device_id ? (
             <form className="registration-form" onSubmit={handleRename}>
               <label htmlFor={`name-${device.device_id}`}>New name</label>
               <input
@@ -163,10 +218,29 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
                 <button type="button" className="secondary" disabled={saving || revoking} onClick={() => startRename(device)}>
                   <Icon icon={Pencil} size={15} /> Rename
                 </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={
+                    saving ||
+                    revoking ||
+                    signingOutId === device.device_id ||
+                    device.is_signed_in === false ||
+                    signedOutIds.includes(device.device_id)
+                  }
+                  onClick={() => handleSignOut(device.device_id)}
+                >
+                  <Icon icon={LogOut} size={15} />{" "}
+                  {signingOutId === device.device_id
+                    ? "Logging out..."
+                    : device.is_signed_in === false || signedOutIds.includes(device.device_id)
+                      ? "Signed out"
+                      : "Log out"}
+                </button>
                 {confirmRevokeId !== device.device_id && (
                   <button
                     type="button"
-                    className="secondary"
+                    className="secondary danger"
                     disabled={saving || revoking}
                     onClick={() => {
                       setEditingId(null);
@@ -184,11 +258,11 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
           {!device.revoked_at && confirmRevokeId === device.device_id && (
             <div className="registration-form">
               <p className="warning">
-                <Icon icon={AlertTriangle} size={15} style={{ verticalAlign: "text-bottom", marginRight: 4 }} />
-                Revoke this device? It will lose access, but data already copied to it cannot be erased remotely.
+                <Icon icon={AlertTriangle} size={16} />
+                <span>Revoke this device? It will lose access, but data already copied to it cannot be erased remotely.</span>
               </p>
               <div className="button-row">
-                <button type="button" disabled={revoking} onClick={() => handleRevoke(device.device_id)}>
+                <button type="button" className="danger" disabled={revoking} onClick={() => handleRevoke(device.device_id)}>
                   {revoking ? <><Icon icon={LoaderCircle} size={15} className="spin" /> Revoking...</> : "Confirm revoke"}
                 </button>
                 <button type="button" className="secondary" disabled={revoking} onClick={() => setConfirmRevokeId(null)}>

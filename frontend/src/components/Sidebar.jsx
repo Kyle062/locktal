@@ -1,10 +1,10 @@
 import {
   Bell,
+  CircleUserRound,
   Lock,
   LogOut,
   MessageSquare,
   Moon,
-  Settings,
   Sun,
   Users,
   UsersRound,
@@ -18,7 +18,9 @@ const workspaceItems = [
   { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
-const systemItems = [{ id: "settings", label: "Settings", icon: Settings }];
+const systemItems = [
+  { id: "settings", label: "Profile", icon: CircleUserRound },
+];
 
 export default function Sidebar({
   section,
@@ -31,8 +33,6 @@ export default function Sidebar({
 }) {
   const initial =
     Array.from(account.display_name.trim())[0]?.toUpperCase() || "?";
-  const shortId =
-    account.user_id.slice(0, 8) + "…" + account.user_id.slice(-4);
 
   function renderItem(item) {
     const ItemIcon = item.icon;
@@ -102,7 +102,7 @@ export default function Sidebar({
           </span>
           <div className="ws-account-text">
             <strong>{account.display_name}</strong>
-            <small>{shortId}</small>
+            <small>Signed in</small>
           </div>
           <button
             type="button"

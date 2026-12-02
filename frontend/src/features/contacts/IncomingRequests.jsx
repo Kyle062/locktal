@@ -1,12 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Inbox, LoaderCircle, Mail, X } from "lucide-react";
 import BlockButton from "./BlockButton.jsx";
-import Icon from "./Icon.jsx";
-
-import {
-  listIncomingRequests,
-  respondToRequest,
-} from "../services/messageRequests.js";
+import Icon from "../../components/Icon.jsx";
+import { formatDateTime } from "../../utils/time.js";
+import { listIncomingRequests, respondToRequest } from "./contactsApi.js";
 
 export default function IncomingRequests({
   sessionToken,
@@ -17,6 +14,7 @@ export default function IncomingRequests({
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
   const [message, setMessage] = useState("");
+  const firstLoad = useRef(true);
 
   async function loadRequests() {
     setLoading(true);
@@ -33,9 +31,10 @@ export default function IncomingRequests({
 
   useEffect(() => {
     let cancelled = false;
+    const showLoading = firstLoad.current;
 
     async function load() {
-      setLoading(true);
+      if (showLoading) setLoading(true);
 
       try {
         const result = await listIncomingRequests(sessionToken);
@@ -45,7 +44,10 @@ export default function IncomingRequests({
           setMessage(error.message || "Could not load requests.");
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          firstLoad.current = false;
+          if (showLoading) setLoading(false);
+        }
       }
     }
 
@@ -99,8 +101,7 @@ export default function IncomingRequests({
       {requests.map((request) => (
         <div className="user-result" key={request.request_id}>
           <strong>{request.sender_display_name}</strong>
-          <span style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: "0.8rem" }}>{request.sender_user_id}</span>
-          <small>Received: {request.created_at || "Unknown time"}</small>
+          <small>Received: {formatDateTime(request.created_at)}</small>
 
           <div className="button-row">
             <button
@@ -118,14 +119,14 @@ export default function IncomingRequests({
             >
               <Icon icon={X} size={15} /> Decline
             </button>
+            <BlockButton
+              inline
+              sessionToken={sessionToken}
+              userId={request.sender_user_id}
+              displayName={request.sender_display_name}
+              onBlocked={onAccepted}
+            />
           </div>
-
-          <BlockButton
-            sessionToken={sessionToken}
-            userId={request.sender_user_id}
-            displayName={request.sender_display_name}
-            onBlocked={onAccepted}
-          />
         </div>
       ))}
     </section>

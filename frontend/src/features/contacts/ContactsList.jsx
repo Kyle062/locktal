@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, MessageSquare, RefreshCw, UserRound, Users } from "lucide-react";
-import { listContacts } from "../services/messageRequests.js";
+import { listContacts } from "./contactsApi.js";
 import BlockButton from "./BlockButton.jsx";
-import Icon from "./Icon.jsx";
-
-const CONTACTS_REFRESH_MS = 10000;
+import Icon from "../../components/Icon.jsx";
 
 export default function ContactsList({
   sessionToken,
@@ -49,13 +47,8 @@ export default function ContactsList({
 
     load(true);
 
-    const interval = window.setInterval(() => {
-      load(false);
-    }, CONTACTS_REFRESH_MS);
-
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
     };
   }, [sessionToken, refreshKey, reloadKey]);
 
@@ -100,19 +93,18 @@ export default function ContactsList({
                   <span className="unread-badge">{unread} unread</span>
                 )}
               </div>
-              <span style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: "0.8rem" }}>{contact.user_id}</span>
               <div className="button-row">
                 <button type="button" onClick={() => onOpenChat(contact)}>
                   <Icon icon={MessageSquare} size={15} /> Open chat
                 </button>
+                <BlockButton
+                  inline
+                  sessionToken={sessionToken}
+                  userId={contact.user_id}
+                  displayName={contact.display_name}
+                  onBlocked={onChanged}
+                />
               </div>
-
-              <BlockButton
-                sessionToken={sessionToken}
-                userId={contact.user_id}
-                displayName={contact.display_name}
-                onBlocked={onChanged}
-              />
             </div>
           );
         })}

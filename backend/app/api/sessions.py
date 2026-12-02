@@ -1,7 +1,6 @@
 import hashlib
 import secrets
-import threading
-import time
+from datetime import datetime, timedelta, timezone
 
 import pymysql
 from fastapi import APIRouter, Header, HTTPException
@@ -12,45 +11,67 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 SESSION_LIFETIME_SECONDS = 12 * 60 * 60
 
-_sessions = {}
-_lock = threading.Lock()
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _purge_expired(cursor) -> None:
+    cursor.execute("DELETE FROM sessions WHERE expires_at <= %s", (_utc_now(),))
 
 
 def create_session(user_id: str, display_name: str, device_id: str) -> str:
-    """Create an in-memory session linked to a device."""
+    """Create a persistent session linked to a device."""
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("ascii")).digest()
-    now = time.monotonic()
+    expires_at = _utc_now() + timedelta(seconds=SESSION_LIFETIME_SECONDS)
 
-    with _lock:
-        for key, session in list(_sessions.items()):
-            if session["expires_at"] <= now:
-                del _sessions[key]
-
-        _sessions[token_hash] = {
-            "user_id": user_id,
-            "display_name": display_name,
-            "device_id": device_id,
-            "expires_at": now + SESSION_LIFETIME_SECONDS,
-        }
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                _purge_expired(cursor)
+                cursor.execute(
+                    """
+                    INSERT INTO sessions
+                        (token_hash, user_id, display_name, device_id, expires_at)
+                    VALUES (%s, %s, %s, %s, %s)
+                    """,
+                    (token_hash, user_id, display_name, device_id, expires_at),
+                )
+            connection.commit()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not start a session. Please try again.",
+        ) from None
 
     return token
 
 
 def revoke_device_sessions(user_id: str, device_id: str) -> int:
-    """Remove in-memory sessions associated with a device."""
-    with _lock:
-        matching_tokens = [
-            token_hash
-            for token_hash, session in _sessions.items()
-            if session["user_id"] == user_id
-            and session["device_id"] == device_id
-        ]
+    """Remove persisted sessions associated with a device."""
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    DELETE FROM sessions
+                    WHERE user_id = %s AND device_id = %s
+                    """,
+                    (user_id, device_id),
+                )
+                removed = cursor.rowcount
+            connection.commit()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        return 0
 
-        for token_hash in matching_tokens:
-            del _sessions[token_hash]
-
-    return len(matching_tokens)
+    return removed
 
 
 def get_token(authorization: str | None) -> str:
@@ -70,14 +91,40 @@ def get_session(authorization: str | None) -> dict:
     token = get_token(authorization)
     token_hash = hashlib.sha256(token.encode("ascii")).digest()
 
-    with _lock:
-        session = _sessions.get(token_hash)
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT user_id, display_name, device_id, expires_at
+                    FROM sessions
+                    WHERE token_hash = %s
+                    """,
+                    (token_hash,),
+                )
+                row = cursor.fetchone()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable. Please try again later.",
+        ) from None
 
-        if not session or session["expires_at"] <= time.monotonic():
-            _sessions.pop(token_hash, None)
-            raise HTTPException(status_code=401, detail="Session expired.")
+    if row is None:
+        raise HTTPException(status_code=401, detail="Session expired.")
 
-        session = dict(session)
+    session = {
+        "user_id": row[0],
+        "display_name": row[1],
+        "device_id": row[2],
+        "expires_at": row[3],
+    }
+
+    if session["expires_at"] <= _utc_now():
+        _delete_session(token_hash)
+        raise HTTPException(status_code=401, detail="Session expired.")
 
     try:
         connection = get_connection()
@@ -103,18 +150,29 @@ def get_session(authorization: str | None) -> dict:
         ) from None
 
     if active_device is None:
-        with _lock:
-            _sessions.pop(token_hash, None)
+        _delete_session(token_hash)
         raise HTTPException(status_code=401, detail="Device is no longer active.")
 
-    # Check again in case the session was removed while the database was queried.
-    with _lock:
-        current = _sessions.get(token_hash)
-        if current is None or current["expires_at"] <= time.monotonic():
-            _sessions.pop(token_hash, None)
-            raise HTTPException(status_code=401, detail="Session expired.")
+    from app.api.realtime import hub
+    hub.touch_user(session["user_id"])
 
     return session
+
+
+def _delete_session(token_hash: bytes) -> None:
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM sessions WHERE token_hash = %s",
+                    (token_hash,),
+                )
+            connection.commit()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        pass
 
 
 @router.get("/current")
@@ -132,8 +190,8 @@ def current_session(authorization: str | None = Header(default=None)):
 def logout(authorization: str | None = Header(default=None)):
     token = get_token(authorization)
     token_hash = hashlib.sha256(token.encode("ascii")).digest()
-
-    with _lock:
-        _sessions.pop(token_hash, None)
+    _delete_session(token_hash)
+    from app.api.realtime import hub
+    hub.disconnect_token(token_hash)
 
     return {"message": "Logged out."}

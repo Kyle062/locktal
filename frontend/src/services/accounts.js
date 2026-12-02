@@ -68,6 +68,47 @@ export async function getCurrentSession(token) {
   return response.json();
 }
 
+export async function getAccountKeys(token) {
+  const response = await fetch(`${API_URL}/accounts/keys`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "Could not load the account keys.",
+    );
+  }
+
+  return data;
+}
+
+export async function revealPrivateKey(token, accountKey) {
+  const response = await fetch(`${API_URL}/accounts/reveal-private-key`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ account_key: accountKey }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "Could not unlock the private key.",
+    );
+  }
+
+  return data;
+}
+
 export async function logout(token) {
   const response = await fetch(`${API_URL}/sessions/logout`, {
     method: "POST",

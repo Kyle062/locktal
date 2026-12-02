@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, ShieldOff, UserX } from "lucide-react";
-import {
-  listBlockedUsers,
-  unblockUser,
-} from "../services/messageRequests.js";
-import Icon from "./Icon.jsx";
+import { listBlockedUsers, unblockUser } from "./contactsApi.js";
+import Icon from "../../components/Icon.jsx";
 
 export default function BlockedUsers({
   sessionToken,
@@ -89,7 +86,6 @@ export default function BlockedUsers({
         users.map((user) => (
           <div className="user-result" key={user.user_id}>
             <strong>{user.display_name}</strong>
-            <span style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: "0.8rem" }}>{user.user_id}</span>
 
             <div className="button-row">
               <button
@@ -98,7 +94,11 @@ export default function BlockedUsers({
                 disabled={Boolean(workingId)}
                 onClick={() => handleUnblock(user)}
               >
-                {workingId === user.user_id ? <><Icon icon={LoaderCircle} size={15} className="spin" /> Unblocking...</> : "Unblock"}
+                {workingId === user.user_id ? (
+                  <><Icon icon={LoaderCircle} size={15} className="spin" /> Unblocking...</>
+                ) : (
+                  <><Icon icon={ShieldOff} size={15} /> Unblock</>
+                )}
               </button>
             </div>
           </div>

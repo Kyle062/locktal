@@ -4,6 +4,7 @@ import pymysql
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.realtime import hub
 from app.api.sessions import get_session
 from app.db.connection import get_connection
 
@@ -175,6 +176,15 @@ def send_request(
             if not committed:
                 connection.rollback()
             connection.close()
+
+    hub.publish(
+        [sender, recipient],
+        {
+            "type": "message_request",
+            "result": result,
+            "contact_user_id": recipient,
+        },
+    )
 
     return {"result": result}
 
@@ -413,6 +423,15 @@ def respond_to_request(
                 connection.rollback()
             connection.close()
 
+    hub.publish(
+        [sender, recipient],
+        {
+            "type": "message_request",
+            "result": result,
+            "contact_user_id": sender,
+        },
+    )
+
     return {"result": result}
 
 
@@ -599,6 +618,14 @@ def block_user(
                 connection.rollback()
             connection.close()
 
+    hub.publish(
+        [user_id, target_user_id],
+        {
+            "type": "relationship_update",
+            "contact_user_id": target_user_id,
+        },
+    )
+
     return {"result": "blocked"}
 
 
@@ -662,5 +689,13 @@ def unblock_user(
             if not committed:
                 connection.rollback()
             connection.close()
+
+    hub.publish(
+        [user_id, target_user_id],
+        {
+            "type": "relationship_update",
+            "contact_user_id": target_user_id,
+        },
+    )
 
     return {"result": "unblocked"}

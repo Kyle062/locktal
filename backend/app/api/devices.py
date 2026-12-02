@@ -18,7 +18,7 @@ from app.api.device_crypto import (
     verify_device_signature,
 )
 from app.api.login_tickets import consume_login_ticket, peek_login_ticket
-from app.api.sessions import create_session, get_session, revoke_device_sessions
+from app.api.sessions import _utc_now, create_session, get_session, revoke_device_sessions
 
 
 router = APIRouter(prefix="/devices", tags=["devices"])
@@ -255,6 +255,8 @@ def complete_device_registration(request: CompleteRegistrationRequest):
         ) from None
 
     token = create_session(user_id, account[0], request.device_id)
+    from app.api.realtime import hub
+    hub.publish([user_id], {"type": "notification"})
 
     return {
         "user_id": user_id,
@@ -377,16 +379,24 @@ def list_devices(authorization: str | None = Header(default=None)):
         connection = get_connection()
 
         try:
+            now = _utc_now()
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
-                    SELECT device_id, device_name, created_at,
-                           last_activity_at, revoked_at
-                    FROM devices
-                    WHERE user_id = %s
-                    ORDER BY created_at DESC, device_id DESC
+                    SELECT d.device_id, d.device_name, d.created_at,
+                           d.last_activity_at, d.revoked_at,
+                           EXISTS(
+                               SELECT 1
+                               FROM sessions s
+                               WHERE s.user_id = d.user_id
+                                 AND s.device_id = d.device_id
+                                 AND s.expires_at > %s
+                           ) AS is_signed_in
+                    FROM devices d
+                    WHERE d.user_id = %s
+                    ORDER BY d.created_at DESC, d.device_id DESC
                     """,
-                    (session["user_id"],),
+                    (now, session["user_id"]),
                 )
                 rows = cursor.fetchall()
         finally:
@@ -407,6 +417,7 @@ def list_devices(authorization: str | None = Header(default=None)):
                 "last_activity_at": row[3].isoformat() if row[3] else None,
                 "revoked_at": row[4].isoformat() if row[4] else None,
                 "is_current": row[0] == session["device_id"],
+                "is_signed_in": bool(row[5]),
             }
             for row in rows
         ]
@@ -547,9 +558,58 @@ def revoke_device(
             connection.close()
 
     revoke_device_sessions(session["user_id"], device_id)
+    from app.api.realtime import hub
+    hub.disconnect_device(session["user_id"], device_id)
 
     return {
         "device_id": device_id,
         "revoked": True,
+        "was_current": device_id == session["device_id"],
+    }
+
+
+@router.post("/{device_id}/logout")
+def logout_device(
+    device_id: str,
+    authorization: str | None = Header(default=None),
+):
+    """Sign a device out without revoking its registered device keys."""
+    session = get_session(authorization)
+
+    if not re.fullmatch(r"[0-9a-f]{32}", device_id):
+        raise HTTPException(status_code=400, detail="Invalid device ID.")
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT 1
+                    FROM devices
+                    WHERE user_id = %s AND device_id = %s AND revoked_at IS NULL
+                    """,
+                    (session["user_id"], device_id),
+                )
+                device = cursor.fetchone()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not sign out the device. Please try again.",
+        ) from None
+
+    if device is None:
+        raise HTTPException(status_code=404, detail="Device not found.")
+
+    removed = revoke_device_sessions(session["user_id"], device_id)
+    from app.api.realtime import hub
+    hub.disconnect_device(session["user_id"], device_id)
+
+    return {
+        "device_id": device_id,
+        "signed_out": True,
+        "sessions_ended": removed,
         "was_current": device_id == session["device_id"],
     }

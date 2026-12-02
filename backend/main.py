@@ -11,8 +11,9 @@ from app.api.users import router as users_router
 from app.api.message_requests import router as message_requests_router
 from app.api.direct_messages import router as direct_messages_router
 from app.api.groups import router as groups_router
+from app.api.realtime import router as realtime_router
 
-app = FastAPI(title="LockTalk Prototype")
+app = FastAPI(title="LockTalk")
 
 app.add_middleware(
     CORSMiddleware,
@@ -43,6 +44,7 @@ app.include_router(users_router)
 app.include_router(message_requests_router)
 app.include_router(direct_messages_router)
 app.include_router(groups_router)
+app.include_router(realtime_router)
 
 @app.get("/health")
 def health():

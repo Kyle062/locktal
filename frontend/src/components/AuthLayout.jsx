@@ -20,11 +20,11 @@ export default function AuthLayout({ children, theme, onThemeChange }) {
             <Icon icon={Shield} size={52} strokeWidth={1.5} />
           </div>
 
-          <h1>Private conversations, built with care.</h1>
+          <h1>Conversations that stay yours.</h1>
 
           <p>
-            A local messaging prototype for exploring secure device sign-in,
-            contacts, and direct messages.
+            Sign in with your account key and a trusted device. Connect with
+            people using their private chat key, or look up public profiles.
           </p>
 
           <div className="auth-features" aria-hidden="true">
@@ -51,10 +51,6 @@ export default function AuthLayout({ children, theme, onThemeChange }) {
             </div>
           </div>
 
-          <p className="auth-prototype-note">
-            Unaudited prototype. Messages are not end-to-end encrypted yet. Do not
-            use sensitive information.
-          </p>
         </div>
       </section>
 

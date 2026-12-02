@@ -26,18 +26,57 @@ export async function createGroup(token, name) {
   );
 }
 
-export async function listGroupMembers(token, groupId) {
+export async function renameGroup(token, groupId, name) {
+  return readResponse(
+    await fetch(`${API_URL}/groups/${groupId}/name`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...auth(token) },
+      body: JSON.stringify({ name }),
+    }),
+  );
+}
+
+export async function listGroupDetails(token, groupId) {
   return readResponse(
     await fetch(`${API_URL}/groups/${groupId}/members`, { headers: auth(token) }),
   );
 }
 
-export async function addGroupMember(token, groupId, userId) {
+export async function proposeGroupVote(token, groupId, actionType, targetIdentifier) {
   return readResponse(
-    await fetch(`${API_URL}/groups/${groupId}/members`, {
+    await fetch(`${API_URL}/groups/${groupId}/votes`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...auth(token) },
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({
+        action_type: actionType,
+        target_identifier: targetIdentifier,
+      }),
+    }),
+  );
+}
+
+export async function castGroupVote(token, groupId, voteId, payload) {
+  return readResponse(
+    await fetch(`${API_URL}/groups/${groupId}/votes/${voteId}/cast`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...auth(token) },
+      body: JSON.stringify(payload),
+    }),
+  );
+}
+
+export async function listGroupInvitations(token) {
+  return readResponse(
+    await fetch(`${API_URL}/groups/invitations`, { headers: auth(token) }),
+  );
+}
+
+export async function respondGroupInvitation(token, invitationId, action) {
+  return readResponse(
+    await fetch(`${API_URL}/groups/invitations/${invitationId}/respond`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...auth(token) },
+      body: JSON.stringify({ action }),
     }),
   );
 }

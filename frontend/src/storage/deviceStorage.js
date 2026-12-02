@@ -53,14 +53,3 @@ export async function saveDevice(device) {
     database.close();
   }
 }
-
-export async function generateDeviceKeys() {
-  return window.crypto.subtle.generateKey(
-    {
-      name: "ECDSA",
-      namedCurve: "P-256",
-    },
-    false,
-    ["sign", "verify"],
-  );
-}

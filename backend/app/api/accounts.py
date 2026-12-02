@@ -3,10 +3,17 @@ import re
 import secrets
 
 import pymysql
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.chat_keys import (
+    derive_private_key,
+    derive_public_key,
+    get_account_keys,
+    get_private_key,
+)
 from app.api.login_tickets import create_login_ticket
+from app.api.sessions import get_session
 from app.db.connection import get_connection
 from app.security.account_key_crypto import (
     AccountKeyCryptoError,
@@ -128,7 +135,12 @@ def register_account(request: RegistrationRequest):
                 connection.rollback()
             connection.close()
 
-    return {"user_id": user_id, "display_name": display_name}
+    return {
+        "user_id": user_id,
+        "display_name": display_name,
+        "public_key": derive_public_key(key_hash),
+        "private_key": derive_private_key(key_hash),
+    }
 
 
 class LoginRequest(BaseModel):
@@ -239,3 +251,124 @@ def login_account(request: LoginRequest):
         "user_id": matched_user_id,
         "login_ticket": ticket,
     }
+
+
+@router.get("/keys")
+def read_account_keys(authorization: str | None = Header(default=None)):
+    session = get_session(authorization)
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                account_keys = get_account_keys(cursor, session["user_id"])
+        finally:
+            connection.close()
+    except HTTPException:
+        raise
+    except AccountKeyCryptoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Account key storage is not configured.",
+        ) from None
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not load the account keys.",
+        ) from None
+
+    return {"public_key": account_keys["public_key"]}
+
+
+class RevealKeyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    account_key: str = Field(min_length=64, max_length=64)
+
+
+@router.post("/reveal-private-key")
+def reveal_private_key(
+    request: RevealKeyRequest,
+    authorization: str | None = Header(default=None),
+):
+    session = get_session(authorization)
+
+    if not KEY_PATTERN.fullmatch(request.account_key):
+        raise HTTPException(status_code=401, detail="Incorrect account key.")
+
+    key_hash = hashlib.sha256(bytes.fromhex(request.account_key)).digest()
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SHOW COLUMNS FROM accounts")
+                columns = {row[0] for row in cursor.fetchall()}
+
+                if "encrypted_account_key_hash" in columns:
+                    hash_column = "encrypted_account_key_hash"
+                    encrypted = True
+                elif "account_key_hash" in columns:
+                    hash_column = "account_key_hash"
+                    encrypted = False
+                else:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Database schema is not compatible. Please update the accounts table.",
+                    )
+
+                cursor.execute(
+                    f"SELECT {hash_column} FROM accounts WHERE user_id = %s",
+                    (session["user_id"],),
+                )
+                row = cursor.fetchone()
+        finally:
+            connection.close()
+    except HTTPException:
+        raise
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not verify the account key.",
+        ) from None
+
+    if row is None:
+        raise HTTPException(status_code=401, detail="Incorrect account key.")
+
+    try:
+        if encrypted:
+            stored_hash = decrypt_account_key_hash(row[0])
+        else:
+            stored_hash = bytes(row[0])
+            if len(stored_hash) == 64:
+                stored_hash = stored_hash[:32]
+    except AccountKeyCryptoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Account key storage is not configured.",
+        ) from None
+
+    if not secrets.compare_digest(stored_hash, key_hash):
+        raise HTTPException(status_code=401, detail="Incorrect account key.")
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                private_key = get_private_key(cursor, session["user_id"])
+        finally:
+            connection.close()
+    except HTTPException:
+        raise
+    except AccountKeyCryptoError:
+        raise HTTPException(
+            status_code=503,
+            detail="Account key storage is not configured.",
+        ) from None
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not load the private key.",
+        ) from None
+
+    return {"private_key": private_key}

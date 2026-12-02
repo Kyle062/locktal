@@ -4,6 +4,7 @@ import pymysql
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.realtime import hub
 from app.api.sessions import get_session
 from app.db.connection import get_connection
 
@@ -208,15 +209,24 @@ def send_message(
                 connection.rollback()
             connection.close()
 
-    return {
-        "message": {
-            "message_id": row[0],
-            "sender_user_id": row[1],
-            "recipient_user_id": row[2],
-            "body": row[3],
-            "created_at": row[4].isoformat() if row[4] else None,
-        }
+    message = {
+        "message_id": row[0],
+        "sender_user_id": row[1],
+        "recipient_user_id": row[2],
+        "body": row[3],
+        "created_at": row[4].isoformat() if row[4] else None,
     }
+
+    hub.publish(
+        [sender, recipient],
+        {
+            "type": "direct_message",
+            "participants": [sender, recipient],
+            "message": message,
+        },
+    )
+
+    return {"message": message}
 
 
 @router.get("/{contact_user_id}")
@@ -243,21 +253,9 @@ def list_messages(
                 cursor, user_id, contact_user_id, low, high
             )
 
-            cursor.execute(
-                """
-                SELECT message_id, sender_user_id, recipient_user_id,
-                    body, created_at, delivered_at
-                FROM direct_messages
-                WHERE (sender_user_id = %s AND recipient_user_id = %s)
-                   OR (sender_user_id = %s AND recipient_user_id = %s)
-                ORDER BY message_id DESC
-                LIMIT 100
-                """,
-                (user_id, contact_user_id, contact_user_id, user_id),
-            )
             query = """
                 SELECT message_id, sender_user_id, recipient_user_id,
-                       body, created_at, delivered_at
+                       body, created_at, delivered_at, recipient_seen_at
                 FROM direct_messages
                 WHERE (
                     (sender_user_id = %s AND recipient_user_id = %s)
@@ -308,6 +306,7 @@ def list_messages(
                 "body": row[3],
                 "created_at": row[4].isoformat() if row[4] else None,
                 "delivered_at": row[5].isoformat() if row[5] else None,
+                "recipient_seen_at": row[6].isoformat() if row[6] else None,
             }
             for row in reversed(rows)
         ]
@@ -379,6 +378,15 @@ def acknowledge_delivery(
                 connection.rollback()
             connection.close()
 
+    hub.publish(
+        [recipient, contact_user_id],
+        {
+            "type": "direct_message_status",
+            "participants": [recipient, contact_user_id],
+            "actor_user_id": recipient,
+        },
+    )
+
     return {"result": "acknowledged"}
 
 
@@ -438,5 +446,14 @@ def mark_messages_seen(
             if not committed:
                 connection.rollback()
             connection.close()
+
+    hub.publish(
+        [recipient, contact_user_id],
+        {
+            "type": "direct_message_status",
+            "participants": [recipient, contact_user_id],
+            "actor_user_id": recipient,
+        },
+    )
 
     return {"result": "updated"}

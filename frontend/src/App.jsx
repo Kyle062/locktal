@@ -129,7 +129,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
       <div className="page-area">
         {checking ? (
           <main className="content">
@@ -181,7 +181,7 @@ export default function App() {
             </div>
 
             {page === "register" ? (
-              <HomePage />
+              <HomePage onGoToLogin={() => setPage("login")} />
             ) : (
               <LoginPage onLogin={handleLogin} />
             )}

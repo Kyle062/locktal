@@ -153,3 +153,16 @@ export async function revokeDevice(token, deviceId) {
 
   return response.json();
 }
+
+export async function logoutDevice(token, deviceId) {
+  const response = await fetch(`${API_URL}/devices/${deviceId}/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not sign out that device.");
+  }
+
+  return response.json();
+}

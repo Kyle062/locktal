@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { LoaderCircle, ShieldBan } from "lucide-react";
-import { blockUser } from "../services/messageRequests.js";
-import Icon from "./Icon.jsx";
+import { blockUser } from "./contactsApi.js";
+import Icon from "../../components/Icon.jsx";
 
 export default function BlockButton({
   sessionToken,
   userId,
   displayName,
   onBlocked,
+  inline = false,
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -37,11 +38,24 @@ export default function BlockButton({
     }
   }
 
+  const button = (
+    <button type="button" className="secondary danger" onClick={handleBlock} disabled={busy}>
+      {busy ? <><Icon icon={LoaderCircle} size={15} className="spin" /> Blocking...</> : <><Icon icon={ShieldBan} size={15} /> Block</>}
+    </button>
+  );
+
+  if (inline) {
+    return (
+      <>
+        {button}
+        {message && <p className="registration-notice" role="status" style={{ width: "100%" }}>{message}</p>}
+      </>
+    );
+  }
+
   return (
     <div className="button-row">
-      <button type="button" className="secondary" onClick={handleBlock} disabled={busy}>
-        {busy ? <><Icon icon={LoaderCircle} size={15} className="spin" /> Blocking...</> : <><Icon icon={ShieldBan} size={15} /> Block</>}
-      </button>
+      {button}
       {message && <p className="registration-notice" role="status" style={{ width: "100%" }}>{message}</p>}
     </div>
   );
