@@ -12,7 +12,9 @@ export async function readResponse(response, fallback = "Request failed.") {
 
   if (!response.ok) {
     const detail = typeof data.detail === "string" ? data.detail : "";
-    throw new Error(detail || fallback);
+    const error = new Error(detail || fallback);
+    error.status = response.status;
+    throw error;
   }
 
   return data;

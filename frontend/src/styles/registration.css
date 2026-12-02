@@ -520,6 +520,96 @@
   background: var(--auth-surface, #242526);
 }
 
+/* ---------- Account key validation ---------- */
+.key-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  color: var(--color-muted, #5b6478);
+  background: var(--color-surface-muted, #f0f2f5);
+  border: 1px solid var(--color-border, #d7e5f0);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.key-meta-item.ok {
+  color: #166534;
+  background: #dcfce7;
+  border-color: rgba(22, 101, 52, 0.16);
+}
+
+.key-meta-item.warn {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.key-meta-item.algorithm {
+  color: #1877f2;
+  background: #e7f3ff;
+  border-color: rgba(24, 119, 242, 0.16);
+}
+
+.key-meta-note {
+  margin: 0;
+  color: var(--color-muted, #5b6478);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.key-meta-note.warn {
+  color: #92400e;
+}
+
+.auth-layout[data-theme="dark"] .key-meta-item {
+  color: #cbd5e1;
+  background: #242526;
+  border-color: #3a3b3c;
+}
+
+.auth-layout[data-theme="dark"] .key-meta-item.ok {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.auth-layout[data-theme="dark"] .key-meta-item.warn {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.2);
+}
+
+.auth-layout[data-theme="dark"] .key-meta-item.algorithm {
+  color: #4aa8ff;
+  background: rgba(45, 136, 255, 0.16);
+  border-color: rgba(74, 168, 255, 0.24);
+}
+
+.auth-layout[data-theme="dark"] .key-meta-note {
+  color: #b0b3b8;
+}
+
+.auth-layout[data-theme="dark"] .key-meta-note.warn {
+  color: #fcd34d;
+}
+
+@media (max-width: 640px) {
+  .registration-form input:not([type="checkbox"]),
+  .registration-form textarea {
+    font-size: 16px;
+  }
+}
+
 .auth-layout[data-theme="dark"] .key-badge.public {
   color: #4aa8ff;
   background: rgba(45, 136, 255, 0.16);

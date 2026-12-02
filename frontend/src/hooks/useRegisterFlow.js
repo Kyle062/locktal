@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { generateAccountKey } from "../crypto/accountKeyCrypto.js";
+import {
+  ACCOUNT_KEY_ALGORITHM_LABEL,
+  MAX_ACCOUNT_KEY_LENGTH,
+  MIN_ACCOUNT_KEY_LENGTH,
+  deriveAccountKeyForSubmission,
+  generateUniqueAccountKey,
+  getAccountKeySessionStats,
+  isAccountKeyUniqueInSession,
+} from "../crypto/accountKeyCrypto.js";
+import { validateAccountKey } from "../logic/keyValidation.js";
 import { registerAccount } from "../services/accountsApi.js";
 
 export default function useRegisterFlow() {
@@ -10,6 +19,14 @@ export default function useRegisterFlow() {
   const [account, setAccount] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [generatedKeyStats, setGeneratedKeyStats] = useState({
+    unique: true,
+    collisions: 0,
+  });
+
+  const keyValidation = accountKey ? validateAccountKey(accountKey) : null;
+  const keyUnique = accountKey ? isAccountKeyUniqueInSession(accountKey) : true;
+  const sessionStats = getAccountKeySessionStats();
 
   function prepareKey(event) {
     event.preventDefault();
@@ -20,11 +37,17 @@ export default function useRegisterFlow() {
     }
 
     try {
-      setAccountKey(generateAccountKey());
+      const generated = generateUniqueAccountKey();
+      const stats = getAccountKeySessionStats();
+
+      setAccountKey(generated);
+      setGeneratedKeyStats({ unique: true, collisions: stats.collisionCount });
       setConfirmed(false);
       setNotice("");
-    } catch {
-      setNotice("Could not generate an account key in this browser.");
+    } catch (error) {
+      setNotice(
+        error?.message || "Could not generate an account key in this browser.",
+      );
     }
   }
 
@@ -58,11 +81,28 @@ export default function useRegisterFlow() {
   async function createAccount() {
     if (!confirmed || busy) return;
 
+    const validation = validateAccountKey(accountKey);
+
+    if (!validation.valid) {
+      setNotice(validation.message);
+      return;
+    }
+
+    if (!isAccountKeyUniqueInSession(accountKey)) {
+      setNotice(
+        "This key was already generated in this session. Generate a new key.",
+      );
+      return;
+    }
+
     setBusy(true);
     setNotice("");
 
     try {
-      const result = await registerAccount(displayName.trim(), accountKey);
+      // Stretch the saved key in the browser before sending it. The backend
+      // only ever sees the derived 64-character lowercase hex value.
+      const submittedKey = await deriveAccountKeyForSubmission(accountKey);
+      const result = await registerAccount(displayName.trim(), submittedKey);
       setAccount(result);
     } catch (error) {
       if (error instanceof TypeError) {
@@ -89,6 +129,7 @@ export default function useRegisterFlow() {
     setConfirmed(false);
     setAccount(null);
     setNotice("");
+    setGeneratedKeyStats({ unique: true, collisions: 0 });
   }
 
   return {
@@ -102,6 +143,12 @@ export default function useRegisterFlow() {
     account,
     busy,
     notice,
+    keyValidation,
+    keyUnique: keyUnique && generatedKeyStats.unique,
+    keyStats: sessionStats,
+    algorithmLabel: ACCOUNT_KEY_ALGORITHM_LABEL,
+    minKeyLength: MIN_ACCOUNT_KEY_LENGTH,
+    maxKeyLength: MAX_ACCOUNT_KEY_LENGTH,
     prepareKey,
     copyKey,
     copyPublicKey,

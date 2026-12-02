@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Copy, Eye, EyeOff, KeyRound, LoaderCircle, LogIn, UserPlus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, Cpu, Eye, EyeOff, Hash, KeyRound, LoaderCircle, LogIn, ShieldCheck, UserPlus } from "lucide-react";
 import useRegisterFlow from "../hooks/useRegisterFlow.js";
 import Icon from "../components/Icon.jsx";
 import "../styles/registration.css";
@@ -15,6 +15,12 @@ export default function RegisterPage({ onGoToLogin }) {
     account,
     busy,
     notice,
+    keyValidation,
+    keyUnique,
+    keyStats,
+    algorithmLabel,
+    minKeyLength,
+    maxKeyLength,
     prepareKey,
     copyKey,
     copyPublicKey,
@@ -68,6 +74,9 @@ export default function RegisterPage({ onGoToLogin }) {
                   value={accountKey}
                   readOnly
                   autoComplete="off"
+                  minLength={minKeyLength}
+                  maxLength={maxKeyLength}
+                  spellCheck={false}
                 />
                 <button
                   type="button"
@@ -79,6 +88,43 @@ export default function RegisterPage({ onGoToLogin }) {
                 </button>
               </div>
             </div>
+
+            <div className="key-meta" aria-live="polite">
+              <span
+                className={`key-meta-item ${
+                  keyValidation?.valid ? "ok" : "warn"
+                }`}
+              >
+                <Icon icon={Hash} size={14} />
+                {keyValidation?.length || 0} / {maxKeyLength} chars
+              </span>
+              <span className="key-meta-item muted">
+                Min {minKeyLength} / Max {maxKeyLength}
+              </span>
+              <span
+                className={`key-meta-item ${keyUnique ? "ok" : "warn"}`}
+                title={
+                  keyStats.collisionCount > 0
+                    ? `${keyStats.collisionCount} duplicate generation attempts were replaced`
+                    : "CSPRNG uniqueness check passed in this session"
+                }
+              >
+                <Icon icon={ShieldCheck} size={14} />
+                {keyUnique
+                  ? "Unique in this session"
+                  : "Duplicate generated key"}
+              </span>
+              <span className="key-meta-item algorithm">
+                <Icon icon={Cpu} size={14} />
+                {algorithmLabel}
+              </span>
+            </div>
+
+            <p className="key-meta-note">
+              LockTalk stretches this key in your browser with
+              PBKDF2-HMAC-SHA256 before creating the account. Keep the
+              64-character key above. You will enter that same key to log in.
+            </p>
 
             <div className="button-row">
               <button type="button" className="secondary" onClick={copyKey}>
@@ -101,7 +147,12 @@ export default function RegisterPage({ onGoToLogin }) {
             <button
               type="button"
               onClick={createAccount}
-              disabled={!confirmed || busy}
+              disabled={
+                !confirmed ||
+                busy ||
+                !keyValidation?.valid ||
+                !keyUnique
+              }
             >
               {busy ? <><Icon icon={LoaderCircle} size={16} className="spin" /> Creating account...</> : <><Icon icon={UserPlus} size={16} /> Create account</>}
             </button>

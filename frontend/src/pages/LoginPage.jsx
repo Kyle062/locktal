@@ -1,6 +1,8 @@
 import {
+  Cpu,
   Eye,
   EyeOff,
+  Hash,
   KeyRound,
   LoaderCircle,
   LogIn,
@@ -23,6 +25,11 @@ export default function LoginPage({ onLogin }) {
     pendingLogin,
     busy,
     message,
+    keyValidation,
+    keyLength,
+    algorithmLabel,
+    minKeyLength,
+    maxKeyLength,
     handleSubmit,
     handleRegisterDevice,
     cancelPending,
@@ -131,6 +138,9 @@ export default function LoginPage({ onLogin }) {
                 onChange={(event) => setAccountKey(event.target.value)}
                 autoComplete="off"
                 placeholder="Enter your account key"
+                minLength={minKeyLength}
+                maxLength={maxKeyLength}
+                spellCheck={false}
                 required
               />
               <button
@@ -144,6 +154,30 @@ export default function LoginPage({ onLogin }) {
                 {showKey ? "Hide" : "Reveal"}
               </button>
             </div>
+
+            <div className="key-meta" aria-live="polite">
+              <span
+                className={`key-meta-item ${
+                  keyValidation.valid ? "ok" : "muted"
+                }`}
+              >
+                <Icon icon={Hash} size={14} />
+                {keyLength} / {maxKeyLength} chars
+              </span>
+              <span className="key-meta-item muted">
+                Min {minKeyLength} / Max {maxKeyLength}
+              </span>
+              <span className="key-meta-item algorithm">
+                <Icon icon={Cpu} size={14} />
+                {algorithmLabel}
+              </span>
+            </div>
+
+            {accountKey && !keyValidation.valid && (
+              <p className="key-meta-note warn" role="alert">
+                {keyValidation.message}
+              </p>
+            )}
           </div>
 
           <button type="submit" disabled={busy}>

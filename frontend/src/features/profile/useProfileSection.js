@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import { deriveAccountKeyForSubmission } from "../../crypto/accountKeyCrypto.js";
+import {
+  isFullLengthAccountKey,
+  validateAccountKey,
+} from "../../logic/keyValidation.js";
 import { getAccountKeys, revealPrivateKey } from "./profileApi.js";
 
 export default function useProfileSection({ sessionToken }) {
@@ -40,11 +45,40 @@ export default function useProfileSection({ sessionToken }) {
   async function unlockPrivateKey(accountKey) {
     if (keyDialogBusy) return;
 
+    const validation = validateAccountKey(accountKey);
+
+    if (!validation.valid) {
+      setKeyDialogError(validation.message);
+      return;
+    }
+
     setKeyDialogBusy(true);
     setKeyDialogError("");
 
     try {
-      const result = await revealPrivateKey(sessionToken, accountKey);
+      const derivedKey = await deriveAccountKeyForSubmission(
+        validation.normalized,
+      );
+
+      let result;
+
+      try {
+        result = await revealPrivateKey(sessionToken, derivedKey);
+      } catch (error) {
+        // Accounts created before client-side stretching used the raw key.
+        if (
+          error?.status === 401 &&
+          isFullLengthAccountKey(validation.normalized)
+        ) {
+          result = await revealPrivateKey(
+            sessionToken,
+            validation.normalized,
+          );
+        } else {
+          throw error;
+        }
+      }
+
       setPrivateKey(result.private_key || "");
       setKeyDialogOpen(false);
     } catch (error) {
