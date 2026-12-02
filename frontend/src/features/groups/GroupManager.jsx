@@ -38,6 +38,7 @@ import {
 import Icon from "../../components/Icon.jsx";
 import MessageText from "../../components/MessageText.jsx";
 import GroupMembersList from "./GroupMembersList.jsx";
+import ConfirmModal from "../../components/ConfirmModal.jsx";
 
 export default function GroupManager({
   sessionToken,
@@ -68,6 +69,7 @@ export default function GroupManager({
   const [renameDraft, setRenameDraft] = useState("");
   const [shareHistoryChoice, setShareHistoryChoice] = useState({});
   const [candidateChoice, setCandidateChoice] = useState({});
+  const [leaveConfirmation, setLeaveConfirmation] = useState(null);
 
   const { endRef, pinToBottom } = useStickToBottom(messages.length);
 
@@ -298,24 +300,31 @@ export default function GroupManager({
     }
   }
 
-  async function handleLeave() {
+  function handleLeave() {
     if (!activeGroup || busy) return;
+
     const msg =
       activeGroup.role === "main_admin"
         ? activeGroup.member_count <= 1
           ? `Leave and close "${activeGroup.name}"? No other members remain.`
           : `Leave "${activeGroup.name}"? Pending votes will be cancelled and remaining members/admins will elect a new main admin.`
         : `Leave "${activeGroup.name}"?`;
-    if (!window.confirm(msg)) return;
+
+    setLeaveConfirmation({ message: msg, groupId: activeGroup.group_id });
+  }
+
+  async function confirmLeave() {
+    if (!leaveConfirmation || busy) return;
 
     setBusy(true);
     setChatError("");
     try {
-      await leaveGroup(sessionToken, activeGroup.group_id);
+      await leaveGroup(sessionToken, leaveConfirmation.groupId);
       setActiveGroup(null);
       setMembers([]);
       setVotes([]);
       setMessages([]);
+      setLeaveConfirmation(null);
       await reloadGroups(false);
     } catch (err) {
       setChatError(err.message || "Could not leave group.");
@@ -466,7 +475,7 @@ export default function GroupManager({
         })}
 
       {activeGroup && (
-        <div className="user-result" style={{ gap: 14 }}>
+        <div className="user-result group-chat-active" style={{ gap: 14 }}>
           <div className="contact-header">
             <strong>{activeGroup.name}</strong>
             <span className="status-pill active">
@@ -795,6 +804,17 @@ export default function GroupManager({
           )}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(leaveConfirmation)}
+        title="Leave group"
+        message={leaveConfirmation?.message || ""}
+        confirmLabel="Leave group"
+        danger
+        busy={busy}
+        onConfirm={confirmLeave}
+        onCancel={() => !busy && setLeaveConfirmation(null)}
+      />
     </section>
   );
 }

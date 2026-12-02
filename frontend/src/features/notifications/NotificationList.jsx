@@ -12,6 +12,8 @@ export default function NotificationList({
   error,
   markingId,
   markRead,
+  markingAll,
+  markAllRead,
 }) {
   return (
     <section className="notification-list" aria-label="Notifications" aria-live="polite">
@@ -20,6 +22,24 @@ export default function NotificationList({
           <Icon icon={Bell} size={18} />
         </span>
         <h3>Notifications</h3>
+        {markAllRead && (
+          <button
+            type="button"
+            className="secondary notification-read-all"
+            disabled={
+              markingAll ||
+              markingId !== null ||
+              !notifications.some((notification) => !notification.read_at)
+            }
+            onClick={markAllRead}
+          >
+            {markingAll ? (
+              <><Icon icon={LoaderCircle} size={14} className="spin" /> Marking...</>
+            ) : (
+              <><Icon icon={Check} size={14} /> Mark all as read</>
+            )}
+          </button>
+        )}
       </div>
 
       {loading && (

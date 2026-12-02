@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle, ShieldOff, UserX } from "lucide-react";
 import { listBlockedUsers, unblockUser } from "./contactsApi.js";
 import Icon from "../../components/Icon.jsx";
+import ConfirmModal from "../../components/ConfirmModal.jsx";
 
 export default function BlockedUsers({
   sessionToken,
@@ -12,6 +13,7 @@ export default function BlockedUsers({
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
   const [message, setMessage] = useState("");
+  const [unblockTarget, setUnblockTarget] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,21 +44,15 @@ export default function BlockedUsers({
     };
   }, [sessionToken, refreshKey]);
 
-  async function handleUnblock(user) {
-    if (workingId) return;
+  async function confirmUnblock() {
+    if (!unblockTarget || workingId) return;
 
-    const confirmed = window.confirm(
-      `Unblock ${user.display_name}?\n\n` +
-        "Your previous contact relationship will not be restored.",
-    );
-
-    if (!confirmed) return;
-
-    setWorkingId(user.user_id);
+    setWorkingId(unblockTarget.user_id);
     setMessage("");
 
     try {
-      await unblockUser(sessionToken, user.user_id);
+      await unblockUser(sessionToken, unblockTarget.user_id);
+      setUnblockTarget(null);
       onChanged?.();
     } catch (error) {
       setMessage(error.message || "Could not unblock this user.");
@@ -92,7 +88,7 @@ export default function BlockedUsers({
                 type="button"
                 className="secondary"
                 disabled={Boolean(workingId)}
-                onClick={() => handleUnblock(user)}
+                onClick={() => setUnblockTarget(user)}
               >
                 {workingId === user.user_id ? (
                   <><Icon icon={LoaderCircle} size={15} className="spin" /> Unblocking...</>
@@ -103,6 +99,16 @@ export default function BlockedUsers({
             </div>
           </div>
         ))}
+
+      <ConfirmModal
+        open={Boolean(unblockTarget)}
+        title={`Unblock ${unblockTarget?.display_name || ""}?`}
+        message="Your previous contact relationship will not be restored."
+        confirmLabel="Unblock"
+        busy={Boolean(workingId)}
+        onConfirm={confirmUnblock}
+        onCancel={() => !workingId && setUnblockTarget(null)}
+      />
     </section>
   );
 }

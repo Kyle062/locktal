@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LoaderCircle, ShieldBan } from "lucide-react";
 import { blockUser } from "./contactsApi.js";
 import Icon from "../../components/Icon.jsx";
+import ConfirmModal from "../../components/ConfirmModal.jsx";
 
 export default function BlockButton({
   sessionToken,
@@ -12,17 +13,10 @@ export default function BlockButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
-  async function handleBlock() {
+  async function confirmBlock() {
     if (busy) return;
-
-    const confirmed = window.confirm(
-      `Block ${displayName}?\n\n` +
-        "Any pending request or accepted contact relationship will be removed. " +
-        "Unblocking later will not restore it.",
-    );
-
-    if (!confirmed) return;
 
     setBusy(true);
     setMessage("");
@@ -30,6 +24,7 @@ export default function BlockButton({
     try {
       await blockUser(sessionToken, userId);
       setMessage("User blocked.");
+      setConfirming(false);
       onBlocked?.();
     } catch (error) {
       setMessage(error.message || "Could not block this user.");
@@ -39,9 +34,22 @@ export default function BlockButton({
   }
 
   const button = (
-    <button type="button" className="secondary danger" onClick={handleBlock} disabled={busy}>
+    <button type="button" className="secondary danger" onClick={() => setConfirming(true)} disabled={busy}>
       {busy ? <><Icon icon={LoaderCircle} size={15} className="spin" /> Blocking...</> : <><Icon icon={ShieldBan} size={15} /> Block</>}
     </button>
+  );
+
+  const modal = (
+    <ConfirmModal
+      open={confirming}
+      title={`Block ${displayName}?`}
+      message="Any pending request or accepted contact relationship will be removed. Unblocking later will not restore it."
+      confirmLabel="Block"
+      danger
+      busy={busy}
+      onConfirm={confirmBlock}
+      onCancel={() => !busy && setConfirming(false)}
+    />
   );
 
   if (inline) {
@@ -49,6 +57,7 @@ export default function BlockButton({
       <>
         {button}
         {message && <p className="registration-notice" role="status" style={{ width: "100%" }}>{message}</p>}
+        {modal}
       </>
     );
   }
@@ -57,6 +66,7 @@ export default function BlockButton({
     <div className="button-row">
       {button}
       {message && <p className="registration-notice" role="status" style={{ width: "100%" }}>{message}</p>}
+      {modal}
     </div>
   );
 }

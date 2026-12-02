@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   listNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
 } from "./notificationsApi.js";
 import { useRealtime } from "../../hooks/useRealtime.js";
@@ -10,6 +11,7 @@ export default function useNotificationsSection({ sessionToken }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [markingId, setMarkingId] = useState(null);
+  const [markingAll, setMarkingAll] = useState(false);
 
   const load = useCallback(
     async (showLoading = true) => {
@@ -65,5 +67,32 @@ export default function useNotificationsSection({ sessionToken }) {
     }
   }
 
-  return { notifications, loading, error, markingId, markRead };
+  async function markAllRead() {
+    if (markingAll || markingId) return;
+
+    setMarkingAll(true);
+    setError("");
+
+    try {
+      await markAllNotificationsRead(sessionToken);
+      const readAt = new Date().toISOString();
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, read_at: item.read_at || readAt })),
+      );
+    } catch {
+      setError("Could not mark all notifications as read.");
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
+  return {
+    notifications,
+    loading,
+    error,
+    markingId,
+    markRead,
+    markingAll,
+    markAllRead,
+  };
 }

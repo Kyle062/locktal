@@ -193,6 +193,14 @@ def send_message(
             )
             row = cursor.fetchone()
 
+            cursor.execute(
+                """
+                INSERT INTO notifications (user_id, notification_type, message)
+                VALUES (%s, %s, %s)
+                """,
+                (recipient, "direct_message", "You have a new message."),
+            )
+
         connection.commit()
         committed = True
 
@@ -225,6 +233,7 @@ def send_message(
             "message": message,
         },
     )
+    hub.publish([recipient], {"type": "notification"})
 
     return {"message": message}
 

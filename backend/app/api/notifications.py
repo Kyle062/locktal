@@ -41,6 +41,7 @@ def list_notifications(authorization: str | None = Header(default=None)):
             {
                 "notification_id": row[0],
                 "type": row[1],
+                "notification_type": row[1],
                 "message": row[2],
                 "created_at": row[3].isoformat() if row[3] else None,
                 "read_at": row[4].isoformat() if row[4] else None,
@@ -100,3 +101,35 @@ def mark_notification_read(
         ) from None
 
     return {"notification_id": notification_id, "read": True}
+
+@router.post("/read-all")
+def mark_all_notifications_read(
+    authorization: str | None = Header(default=None),
+):
+    session = get_session(authorization)
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE notifications
+                    SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+                    WHERE user_id = %s AND read_at IS NULL
+                    """,
+                    (session["user_id"],),
+                )
+                updated = cursor.rowcount
+            connection.commit()
+        finally:
+            connection.close()
+
+    except (pymysql.MySQLError, OSError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not update notifications.",
+        ) from None
+
+    return {"read": True, "updated": updated}
+

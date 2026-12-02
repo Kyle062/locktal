@@ -27,3 +27,18 @@ export async function markNotificationRead(token, notificationId) {
 
   return response.json();
 }
+
+
+export async function markAllNotificationsRead(token) {
+  const response = await fetch(`${API_URL}/notifications/read-all`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not mark all notifications as read.");
+  }
+
+  return response.json();
+}
+

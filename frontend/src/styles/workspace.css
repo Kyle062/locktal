@@ -1994,6 +1994,41 @@
   box-shadow: none;
 }
 
-.group-chat-full-view > *:not(.user-result):not(.registration-notice):not(.warning) { display: none; }
-.group-chat-full-view > .user-result:not(:last-child) { display: none; }
+.group-chat-full-view > *:not(.user-result):not(.registration-notice):not(.warning):not(.key-dialog-backdrop) { display: none; }
+.group-chat-full-view > .user-result:not(.group-chat-active) { display: none; }
 .group-chat-full-view { margin-top: 16px; }
+
+.group-chat-page {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+}
+
+.group-chat-full-view {
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  height: 100%;
+  margin: 16px auto 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.group-chat-full-view > .user-result {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.group-chat-full-view .direct-chat-messages {
+  flex: 1;
+  min-height: 240px;
+  overflow-y: auto;
+  padding: 12px 4px;
+  scrollbar-gutter: stable;
+}
+
+.group-chat-full-view .direct-chat-composer { margin-top: auto; }

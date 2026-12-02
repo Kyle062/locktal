@@ -139,7 +139,7 @@ export default function WorkspacePage({
               selectedContact={chats.selectedContact}
               onChooseContact={() => setSection("contacts")}
               historyKey={chats.historyKey}
-              onOpenChatHistory={chats.askForHistoryKey}
+              onOpenChatHistory={openChat}
               isWide={isWide}
               selectedGroup={selectedGroup}
               onOpenGroup={openGroup}
@@ -195,7 +195,7 @@ export default function WorkspacePage({
         }
         isWide={isWide}
         historyKey={chats.historyKey}
-        onOpenChatHistory={chats.askForHistoryKey}
+        onOpenChatHistory={openChat}
         sessionToken={sessionToken}
         currentUserId={account?.user_id}
       />
