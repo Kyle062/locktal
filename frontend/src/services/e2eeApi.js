@@ -8,7 +8,11 @@ export async function listUserEncryptionKeys(token, userId) {
     { headers: authHeaders(token) },
   );
 
-  return readResponse(response, "Could not load encryption keys.");
+  const result = await readResponse(response, "Could not load encryption keys.");
+  return {
+    ...result,
+    targets: result.targets ?? result.devices ?? [],
+  };
 }
 
 export async function listGroupEncryptionKeys(token, groupId) {

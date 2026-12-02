@@ -30,12 +30,12 @@ export default function ChatHistory({
         const result = await listChatHistory(sessionToken, currentUserId);
         if (!cancelled) setHistory(result.history || []);
       } catch (err) {
-        if (!cancelled && showLoading) {
+        if (!cancelled) {
           setError(err.message || "Could not load chat history.");
         }
       } finally {
         requestInProgress = false;
-        if (!cancelled && showLoading) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 

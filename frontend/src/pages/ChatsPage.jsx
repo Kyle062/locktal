@@ -2,6 +2,7 @@ import { MessageSquare } from "lucide-react";
 import Icon from "../components/Icon.jsx";
 import DirectChat from "../features/chats/DirectChat.jsx";
 import ChatHistory from "../features/chats/ChatHistory.jsx";
+import GroupManager from "../features/groups/GroupManager.jsx";
 
 export default function ChatsPage({
   account,
@@ -11,7 +12,28 @@ export default function ChatsPage({
   historyKey,
   onOpenChatHistory,
   isWide,
+  selectedGroup,
+  onOpenGroup,
+  onGroupsChanged,
 }) {
+  if (selectedGroup) {
+    return (
+      <div className="ws-section group-chat-page">
+        <GroupManager
+          sessionToken={sessionToken}
+          account={account}
+          groups={[selectedGroup]}
+          invitations={[]}
+          loading={false}
+          error=""
+          reloadGroups={onGroupsChanged || (async () => {})}
+          onOpenGroup={onOpenGroup}
+          initialGroupId={selectedGroup.group_id}
+        />
+      </div>
+    );
+  }
+
   if (selectedContact) {
     return (
       <DirectChat

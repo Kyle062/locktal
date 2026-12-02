@@ -14,7 +14,7 @@ export default function ProfilePage({
   onCurrentDeviceRevoked,
 }) {
   return (
-    <div className="ws-section">
+    <div className="ws-section profile-page">
       <ProfileKeysCard
         publicKey={profile.publicKey}
         privateKey={profile.privateKey}

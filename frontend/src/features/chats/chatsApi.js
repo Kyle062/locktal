@@ -60,7 +60,9 @@ export async function listChatHistory(token, currentUserId) {
   });
 
   const result = await readResponse(response);
-  const currentDevice = currentUserId ? await getDevice(currentUserId) : null;
+  const currentDevice = currentUserId
+    ? await getDevice(currentUserId).catch(() => null)
+    : null;
   const history = await Promise.all(
     (result.history || []).map(async (item) => {
       if (!item.last_message || !currentUserId) return item;

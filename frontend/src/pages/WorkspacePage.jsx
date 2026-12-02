@@ -45,6 +45,7 @@ export default function WorkspacePage({
   onThemeChange,
 }) {
   const [section, setSection] = useState("chats");
+  const [selectedGroup, setSelectedGroup] = useState(null);
   const [liveStatus, setLiveStatus] = useState(getRealtimeStatus);
   const isWide = useMediaQuery("(min-width: 1101px)");
 
@@ -81,7 +82,13 @@ export default function WorkspacePage({
   });
 
   function openChat(contact) {
+    setSelectedGroup(null);
     chats.openChat(contact);
+    setSection("chats");
+  }
+
+  function openGroup(group) {
+    setSelectedGroup(group);
     setSection("chats");
   }
 
@@ -134,6 +141,8 @@ export default function WorkspacePage({
               historyKey={chats.historyKey}
               onOpenChatHistory={chats.askForHistoryKey}
               isWide={isWide}
+              selectedGroup={selectedGroup}
+              onOpenGroup={openGroup}
             />
           )}
 
@@ -149,7 +158,11 @@ export default function WorkspacePage({
           )}
 
           {section === "groups" && (
-            <GroupsPage sessionToken={sessionToken} account={account} />
+            <GroupsPage
+              sessionToken={sessionToken}
+              account={account}
+              onOpenGroup={openGroup}
+            />
           )}
 
           {section === "notifications" && (

@@ -1758,8 +1758,7 @@
 }
 
 .workspace .notification-card.unread {
-  border-left: 3px solid var(--ws-accent);
-  padding-left: 14px;
+  border-color: var(--ws-accent);
 }
 
 .workspace .notification-card.read {
@@ -1883,4 +1882,114 @@
 
 @media (prefers-reduced-motion: reduce) {
   .workspace .notification-card { transition: none; }
+}
+
+/* ---------- Profile buttons ---------- */
+
+.profile-page .key-card button,
+.profile-page .profile-device-list button,
+.profile-page .ws-mobile-preferences button,
+.profile-page .ws-theme-buttons button,
+.profile-page .button-row button,
+.profile-page .registration-form button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.profile-page .key-card button,
+.profile-page .profile-device-list button {
+  justify-self: start;
+}
+
+.profile-page .key-card button:hover:not(:disabled),
+.profile-page .profile-device-list button:hover:not(:disabled),
+.profile-page .ws-mobile-preferences button:hover:not(:disabled),
+.profile-page .ws-theme-buttons button:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.profile-page button:focus-visible,
+.profile-page .ws-theme-buttons button:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+.profile-page button:disabled,
+.profile-page .ws-theme-buttons button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.profile-page .profile-device-list .button-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-page .profile-device-list .button-row button,
+.profile-page .ws-mobile-preferences button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-page .key-card button,
+  .profile-page .profile-device-list button,
+  .profile-page .ws-mobile-preferences button,
+  .profile-page .ws-theme-buttons button,
+  .profile-page .button-row button,
+  .profile-page .registration-form button { transition: none; }
+}
+
+/* Notification actions share the blue primary-key button treatment. */
+
+.workspace .notification-list button,
+.workspace .notification-dropdown .notification-view-all,
+.workspace .notification-page button,
+.workspace .notification-page .secondary {
+  color: #ffffff;
+  background: var(--ws-accent);
+  border: 1px solid var(--ws-accent);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.workspace .notification-list button:hover:not(:disabled),
+.workspace .notification-dropdown .notification-view-all:hover:not(:disabled),
+.workspace .notification-page button:hover:not(:disabled),
+.workspace .notification-page .secondary:hover:not(:disabled) {
+  background: var(--ws-accent-text);
+  border-color: var(--ws-accent-text);
+  box-shadow: 0 6px 18px rgba(24, 119, 242, 0.24);
+}
+
+.workspace .notification-list button:focus-visible,
+.workspace .notification-dropdown .notification-view-all:focus-visible,
+.workspace .notification-page button:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+.workspace .notification-list button:disabled,
+.workspace .notification-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.workspace .notification-dropdown-close {
+  color: #ffffff;
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  box-shadow: none;
 }

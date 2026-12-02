@@ -12,7 +12,7 @@ export default function ProfileKeysCard({
   onTogglePrivate,
 }) {
   return (
-    <section>
+    <section className="profile-keys-card">
       <div className="section-header">
         <span className="section-icon">
           <Icon icon={KeyRound} size={18} />
@@ -26,7 +26,7 @@ export default function ProfileKeysCard({
             <small>Share openly</small>
           </div>
           <p className="user-search-note">
-            People use this to find your profile and send a message request.
+            People use this public key to find your profile and send a message request.
           </p>
           <input
             id="settings-public-key"
@@ -47,11 +47,10 @@ export default function ProfileKeysCard({
         <div className="key-card">
           <div className="key-card-head">
             <span className="key-badge private">Private key</span>
-            <small>Share only with people you trust</small>
+            <small>Keep this account key private</small>
           </div>
           <p className="user-search-note">
-            They enter this key to send you a chat request. Confirm your account
-            key to see it.
+            This account key is for signing in. Confirm your account key to see it.
           </p>
           <input
             id="settings-private-key"

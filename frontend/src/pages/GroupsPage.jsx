@@ -1,7 +1,7 @@
 import GroupManager from "../features/groups/GroupManager.jsx";
 import useGroupsSection from "../features/groups/useGroupsSection.js";
 
-export default function GroupsPage({ sessionToken, account }) {
+export default function GroupsPage({ sessionToken, account, onOpenGroup }) {
   const { groups, invitations, loading, error, reloadGroups } =
     useGroupsSection({ sessionToken });
 
@@ -15,6 +15,7 @@ export default function GroupsPage({ sessionToken, account }) {
         loading={loading}
         error={error}
         reloadGroups={reloadGroups}
+        onOpenGroup={onOpenGroup}
       />
     </div>
   );

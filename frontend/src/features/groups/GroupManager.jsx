@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -47,6 +47,8 @@ export default function GroupManager({
   loading,
   error,
   reloadGroups,
+  onOpenGroup,
+  initialGroupId,
 }) {
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -121,6 +123,7 @@ export default function GroupManager({
   async function openGroup(group) {
     setEditingName(false);
     setRenameDraft(group.name || "");
+    onOpenGroup?.(group);
     await refreshActiveGroup(group.group_id, true);
   }
 
@@ -145,6 +148,12 @@ export default function GroupManager({
     }
   }
 
+  useEffect(() => {
+    if (!initialGroupId) return;
+
+    refreshActiveGroup(initialGroupId, true).catch(() => {});
+  }, [initialGroupId, refreshActiveGroup]);
+
   async function handleInvitation(invitationId, action) {
     if (busy) return;
     setBusy(true);
@@ -153,6 +162,7 @@ export default function GroupManager({
       const res = await respondGroupInvitation(sessionToken, invitationId, action);
       await reloadGroups(false);
       if (action === "accept" && res.group_id) {
+        onOpenGroup?.({ group_id: res.group_id });
         await refreshActiveGroup(res.group_id, true);
       }
     } catch (err) {

@@ -89,7 +89,8 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
     }
   }
 
-  async function handleRevoke(deviceId) {    if (revoking) return;
+  async function handleRevoke(deviceId) {
+    if (revoking) return;
 
     setRevoking(true);
     setDeviceError("");
@@ -152,7 +153,7 @@ export default function DeviceManager({ sessionToken, onCurrentDeviceRevoked }) 
   }
 
   return (
-    <section className="device-list">
+    <section className="device-list profile-device-list">
       <div className="section-header">
         <span className="section-icon"><Icon icon={MonitorSmartphone} size={18} /></span>
         <h3>Your devices</h3>
