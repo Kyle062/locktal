@@ -5,6 +5,7 @@ import Icon from "../../components/Icon.jsx";
 
 export default function ProfileSection({
   profile,
+  sessionToken,
   account,
   theme,
   onThemeChange,
@@ -28,7 +29,7 @@ export default function ProfileSection({
       />
 
       <DeviceManager
-        sessionToken={profile.sessionToken}
+        sessionToken={sessionToken}
         onCurrentDeviceRevoked={onCurrentDeviceRevoked}
       />
 

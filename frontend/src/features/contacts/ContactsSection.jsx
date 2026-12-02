@@ -7,7 +7,6 @@ export default function ContactsSection({
   sessionToken,
   requestsKey,
   contactsKey,
-  onRequestsChanged,
   onContactsChanged,
   onRelationshipChanged,
   onOpenChat,

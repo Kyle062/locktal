@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
 
 import AuthLayout from "./components/AuthLayout.jsx";
-import HomePage from "./pages/HomePage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import DashboardPage from "./pages/DashboardPage.jsx";
-import { getCurrentSession, logout } from "./services/accounts.js";
-
-const SESSION_KEY = "locktalk_session_token";
+import WorkspacePage from "./pages/WorkspacePage.jsx";
+import { getCurrentSession, logout } from "./services/accountsApi.js";
+import {
+  clearSessionToken,
+  getSessionToken,
+  setSessionToken,
+} from "./storage/sessionStorage.js";
 
 const THEME_KEY = "locktalk_theme";
 
@@ -25,14 +28,14 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [checkError, setCheckError] = useState("");
   const [logoutBusy, setLogoutBusy] = useState(false);
-  const [ logoutError, setLogoutError ] = useState("");
+  const [logoutError, setLogoutError] = useState("");
   const [theme, setTheme] = useState(loadTheme);
 
   const checkSession = useCallback(async () => {
     setChecking(true);
     setCheckError("");
 
-    const token = sessionStorage.getItem(SESSION_KEY);
+    const token = getSessionToken();
 
     if (!token) {
       setChecking(false);
@@ -45,7 +48,7 @@ export default function App() {
       if (currentAccount) {
         setAccount(currentAccount);
       } else {
-        sessionStorage.removeItem(SESSION_KEY);
+        clearSessionToken();
         setAccount(null);
         setPage("login");
       }
@@ -58,50 +61,50 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-      checkSession();
-    }, [checkSession]);
+    checkSession();
+  }, [checkSession]);
 
-    function handleLogin(result) {
-      sessionStorage.setItem(SESSION_KEY, result.session_token);
+  function handleLogin(result) {
+    setSessionToken(result.session_token);
 
-      setAccount({
-        user_id: result.user_id,
-        display_name: result.display_name,
-      });
+    setAccount({
+      user_id: result.user_id,
+      display_name: result.display_name,
+    });
 
-      setLogoutError("");
-    }
+    setLogoutError("");
+  }
 
-    function handleCurrentDeviceRevoked() {
-      sessionStorage.removeItem(SESSION_KEY);
+  function handleCurrentDeviceRevoked() {
+    clearSessionToken();
+    setAccount(null);
+    setPage("login");
+  }
+
+  async function handleLogout() {
+    const token = getSessionToken();
+
+    setLogoutBusy(true);
+    setLogoutError("");
+
+    try {
+      if (token) {
+        await logout(token);
+      }
+
+      clearSessionToken();
       setAccount(null);
       setPage("login");
+    } catch {
+      setLogoutError(
+        "Could not contact the server. Please try logging out again.",
+      );
+    } finally {
+      setLogoutBusy(false);
     }
+  }
 
-    async function handleLogout() {
-      const token = sessionStorage.getItem(SESSION_KEY);
-
-      setLogoutBusy(true);
-      setLogoutError("");
-
-      try {
-        if (token) {
-          await logout(token);
-        }
-
-        sessionStorage.removeItem(SESSION_KEY);
-        setAccount(null);
-        setPage("login");
-      } catch {
-        setLogoutError(
-          "Could not contact the server. Please try logging out again.",
-        );
-      } finally {
-        setLogoutBusy(false);
-      }
-    }
-
-    // Keep other open tabs on the same browser in sync.
+  // Keep other open tabs on the same browser in sync.
   useEffect(() => {
     function handleStorage(event) {
       if (event.key === THEME_KEY || event.key === null) {
@@ -133,24 +136,36 @@ export default function App() {
       <div className="page-area">
         {checking ? (
           <main className="content">
-            <div className="welcome-card" style={{ textAlign: "center", display: "grid", gap: 12, justifyItems: "center" }}>
-              <div className="empty-state-icon"><LoaderCircle size={28} className="spin" aria-hidden="true" /></div>
+            <div
+              className="welcome-card"
+              style={{
+                textAlign: "center",
+                display: "grid",
+                gap: 12,
+                justifyItems: "center",
+              }}
+            >
+              <div className="empty-state-icon">
+                <LoaderCircle size={28} className="spin" aria-hidden="true" />
+              </div>
               <p>Checking session...</p>
             </div>
           </main>
         ) : checkError ? (
           <main className="content">
             <div className="welcome-card registration-form">
-              <p className="registration-notice" role="alert">{checkError}</p>
+              <p className="registration-notice" role="alert">
+                {checkError}
+              </p>
               <button type="button" onClick={checkSession}>
                 <RefreshCw size={16} aria-hidden="true" /> Retry
               </button>
             </div>
           </main>
         ) : account ? (
-          <DashboardPage
+          <WorkspacePage
             account={account}
-            sessionToken={sessionStorage.getItem(SESSION_KEY)}
+            sessionToken={getSessionToken()}
             onLogout={handleLogout}
             onCurrentDeviceRevoked={handleCurrentDeviceRevoked}
             busy={logoutBusy}
@@ -181,7 +196,7 @@ export default function App() {
             </div>
 
             {page === "register" ? (
-              <HomePage onGoToLogin={() => setPage("login")} />
+              <RegisterPage onGoToLogin={() => setPage("login")} />
             ) : (
               <LoginPage onLogin={handleLogin} />
             )}

@@ -35,7 +35,8 @@ export default function useChatSection({ sessionToken }) {
   useRealtime((event) => {
     if (
       event.type === "direct_message" ||
-      event.type === "direct_message_status"
+      event.type === "direct_message_status" ||
+      event.type === "relationship_update"
     ) {
       setHistoryKey((current) => current + 1);
     }

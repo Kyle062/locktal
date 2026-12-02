@@ -50,6 +50,7 @@ export default function GroupManager({
 }) {
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const [activeGroup, setActiveGroup] = useState(null);
   const [members, setMembers] = useState([]);
@@ -88,7 +89,7 @@ export default function GroupManager({
           setMembers([]);
           setVotes([]);
           setMessages([]);
-          setError("That group is no longer available.");
+          setActionError("That group is no longer available.");
         } else {
           setChatError(msg);
         }
@@ -129,7 +130,7 @@ export default function GroupManager({
     const name = newName.trim();
     if (!name) return;
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
       const created = await createGroup(sessionToken, name);
       setNewName("");
@@ -138,7 +139,7 @@ export default function GroupManager({
         await openGroup(created.group);
       }
     } catch (err) {
-      setError(err.message || "Could not create group.");
+      setActionError(err.message || "Could not create group.");
     } finally {
       setBusy(false);
     }
@@ -147,7 +148,7 @@ export default function GroupManager({
   async function handleInvitation(invitationId, action) {
     if (busy) return;
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
       const res = await respondGroupInvitation(sessionToken, invitationId, action);
       await reloadGroups(false);
@@ -155,7 +156,7 @@ export default function GroupManager({
         await refreshActiveGroup(res.group_id, true);
       }
     } catch (err) {
-      setError(err.message || "Could not respond to invitation.");
+      setActionError(err.message || "Could not respond to invitation.");
     } finally {
       setBusy(false);
     }
@@ -172,7 +173,7 @@ export default function GroupManager({
       await renameGroup(sessionToken, activeGroup.group_id, trimmed);
       setEditingName(false);
       await Promise.all([
-        loadOverview(false),
+        reloadGroups(false),
         refreshActiveGroup(activeGroup.group_id, false),
       ]);
     } catch (err) {
@@ -230,7 +231,7 @@ export default function GroupManager({
         share_history: decision === "approve" ? shareHistory : false,
       });
       await Promise.all([
-        loadOverview(false),
+        reloadGroups(false),
         refreshActiveGroup(activeGroup.group_id, false),
       ]);
     } catch (err) {
@@ -256,7 +257,7 @@ export default function GroupManager({
         candidate_user_id: candidateId,
       });
       await Promise.all([
-        loadOverview(false),
+        reloadGroups(false),
         refreshActiveGroup(activeGroup.group_id, false),
       ]);
     } catch (err) {
@@ -405,13 +406,13 @@ export default function GroupManager({
           <Icon icon={LoaderCircle} size={15} className="spin" /> Loading groups...
         </p>
       )}
-      {error && (
+      {(error || actionError) && (
         <p className="registration-notice" role="alert">
-          {error}
+          {error || actionError}
         </p>
       )}
 
-      {!loading && !error && groups.length === 0 && (
+      {!loading && !(error || actionError) && groups.length === 0 && (
         <div className="empty-state">
           <div className="empty-state-icon">
             <Icon icon={Users} size={24} />
