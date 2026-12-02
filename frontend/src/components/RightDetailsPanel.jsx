@@ -13,6 +13,7 @@ export default function RightDetailsPanel({
   historyKey,
   onOpenChatHistory,
   sessionToken,
+  currentUserId,
 }) {
   return (
     <aside className="ws-aside" aria-label="Details">
@@ -59,6 +60,7 @@ export default function RightDetailsPanel({
         {isWide && (
           <ChatHistory
             sessionToken={sessionToken}
+            currentUserId={currentUserId}
             refreshKey={historyKey}
             onOpenChat={onOpenChatHistory}
           />

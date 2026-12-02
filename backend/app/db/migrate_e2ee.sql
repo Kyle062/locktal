@@ -1,0 +1,3 @@
+ALTER TABLE devices ADD COLUMN encryption_public_key_spki BLOB NULL;
+ALTER TABLE direct_messages MODIFY COLUMN body MEDIUMTEXT NOT NULL;
+ALTER TABLE group_messages MODIFY COLUMN body MEDIUMTEXT NOT NULL;

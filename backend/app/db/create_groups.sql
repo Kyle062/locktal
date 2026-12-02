@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS group_messages (
     message_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     group_id BIGINT UNSIGNED NOT NULL,
     sender_user_id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    body TEXT NOT NULL,
+    body MEDIUMTEXT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (message_id),

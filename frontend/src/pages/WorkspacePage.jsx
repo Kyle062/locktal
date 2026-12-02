@@ -12,12 +12,14 @@ import ChatsPage from "./ChatsPage.jsx";
 import ContactsPage from "./ContactsPage.jsx";
 import GroupsPage from "./GroupsPage.jsx";
 import NotificationsPage from "./NotificationsPage.jsx";
+import NotificationCenter from "../features/notifications/NotificationCenter.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import useChatSection from "../features/chats/useChatSection.js";
 import useContactsSection from "../features/contacts/useContactsSection.js";
 import useProfileSection from "../features/profile/useProfileSection.js";
 import { useRealtime } from "../hooks/useRealtime.js";
 import useMediaQuery from "../hooks/useMediaQuery.js";
+import { ensureCurrentDeviceEncryptionKey } from "../services/e2eeApi.js";
 import {
   connectRealtime,
   disconnectRealtime,
@@ -59,6 +61,14 @@ export default function WorkspacePage({
     };
   }, [sessionToken]);
 
+  useEffect(() => {
+    if (!sessionToken || !account?.user_id) return;
+
+    ensureCurrentDeviceEncryptionKey(sessionToken, account.user_id).catch(() => {
+      // Legacy devices keep working; encryption-key publishing can retry on send.
+    });
+  }, [sessionToken, account?.user_id]);
+
   useRealtime((event) => {
     if (event.type === "realtime_unauthorized") {
       onCurrentDeviceRevoked();
@@ -90,15 +100,21 @@ export default function WorkspacePage({
       <div className="ws-main">
         <header className="ws-header">
           <h2>{SECTION_TITLES[section]}</h2>
-          <span
-            className={
-              "ws-live-pill" +
-              (liveStatus === "connected" ? "" : " connecting")
-            }
-          >
-            <span className="presence-dot" aria-hidden="true" />
-            {liveStatus === "connected" ? "Live" : "Connecting"}
-          </span>
+          <div className="ws-header-actions">
+            <NotificationCenter
+              sessionToken={sessionToken}
+              onOpenNotifications={() => setSection("notifications")}
+            />
+            <span
+              className={
+                "ws-live-pill" +
+                (liveStatus === "connected" ? "" : " connecting")
+              }
+            >
+              <span className="presence-dot" aria-hidden="true" />
+              {liveStatus === "connected" ? "Live" : "Connecting"}
+            </span>
+          </div>
         </header>
 
         {message && (
@@ -168,6 +184,7 @@ export default function WorkspacePage({
         historyKey={chats.historyKey}
         onOpenChatHistory={chats.askForHistoryKey}
         sessionToken={sessionToken}
+        currentUserId={account?.user_id}
       />
 
       {profile.keyDialogOpen && (

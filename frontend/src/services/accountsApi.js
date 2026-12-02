@@ -2,6 +2,7 @@ import { API_URL, authHeaders, readResponse } from "./httpClient.js";
 import {
   exportPublicKey,
   generateDeviceKeys,
+  generateEncryptionKeys,
   signMessage,
 } from "../crypto/deviceCrypto.js";
 import { saveDevice } from "../storage/deviceStorage.js";
@@ -119,11 +120,16 @@ async function postDeviceJson(path, body) {
 export async function registerNewDevice(loginTicket, deviceName, userId) {
   const keys = await generateDeviceKeys();
   const publicKeySpki = await exportPublicKey(keys.publicKey);
+  const encryptionKeys = await generateEncryptionKeys();
+  const encryptionPublicKeySpki = await exportPublicKey(
+    encryptionKeys.publicKey,
+  );
 
   const challenge = await postDeviceJson("/devices/registration/challenge", {
     login_ticket: loginTicket,
     device_name: deviceName,
     public_key_spki: publicKeySpki,
+    encryption_public_key_spki: encryptionPublicKeySpki,
   });
 
   // Save the key before completing. If the final response is lost, the next
@@ -134,6 +140,9 @@ export async function registerNewDevice(loginTicket, deviceName, userId) {
     deviceName,
     privateKey: keys.privateKey,
     publicKey: keys.publicKey,
+    encryptionPrivateKey: encryptionKeys.privateKey,
+    encryptionPublicKey: encryptionKeys.publicKey,
+    encryptionPublicKeySpki,
     createdAt: new Date().toISOString(),
   });
 

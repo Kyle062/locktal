@@ -407,6 +407,24 @@ def respond_to_request(
 
                 result = "declined"
 
+            notification_type = (
+                "message_request_accepted"
+                if result == "accepted"
+                else "message_request_declined"
+            )
+            notification_message = (
+                "Your message request was accepted."
+                if result == "accepted"
+                else "Your message request was declined."
+            )
+            cursor.execute(
+                """
+                INSERT INTO notifications (user_id, notification_type, message)
+                VALUES (%s, %s, %s)
+                """,
+                (sender, notification_type, notification_message),
+            )
+
         connection.commit()
         committed = True
 
@@ -431,6 +449,7 @@ def respond_to_request(
             "contact_user_id": sender,
         },
     )
+    hub.publish([sender], {"type": "notification"})
 
     return {"result": result}
 
@@ -602,6 +621,14 @@ def block_user(
                 (low, high),
             )
 
+            cursor.execute(
+                """
+                INSERT INTO notifications (user_id, notification_type, message)
+                VALUES (%s, %s, %s)
+                """,
+                (target_user_id, "user_blocked", "You were blocked."),
+            )
+
         connection.commit()
         committed = True
 
@@ -625,6 +652,7 @@ def block_user(
             "contact_user_id": target_user_id,
         },
     )
+    hub.publish([target_user_id], {"type": "notification"})
 
     return {"result": "blocked"}
 
@@ -674,6 +702,14 @@ def unblock_user(
                 (user_id, target_user_id),
             )
 
+            cursor.execute(
+                """
+                INSERT INTO notifications (user_id, notification_type, message)
+                VALUES (%s, %s, %s)
+                """,
+                (target_user_id, "user_unblocked", "You were unblocked."),
+            )
+
         connection.commit()
         committed = True
 
@@ -697,5 +733,6 @@ def unblock_user(
             "contact_user_id": target_user_id,
         },
     )
+    hub.publish([target_user_id], {"type": "notification"})
 
     return {"result": "unblocked"}

@@ -4,7 +4,7 @@ CREATE TABLE direct_messages (
         CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     recipient_user_id VARCHAR(32)
         CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    body TEXT NOT NULL,
+    body MEDIUMTEXT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (message_id),

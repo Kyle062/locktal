@@ -234,7 +234,7 @@ def _add_and_accept(group_id: int, proposer, target, voters_approve: list, share
     p = client.post(
         f"/groups/{group_id}/votes",
         headers=proposer["headers"],
-        json={"action_type": "add_member", "target_identifier": target["private_key"]},
+        json={"action_type": "add_member", "target_identifier": target["public_key"]},
     )
     assert p.status_code == 200, p.text
     vid = p.json()["vote_id"]
@@ -335,7 +335,7 @@ def test_groups_roles_weights_history_blocks_and_succession(temp_users):
     add_u4 = client.post(
         f"/groups/{gid}/votes",
         headers=u2["headers"],
-        json={"action_type": "add_member", "target_identifier": u4["private_key"]},
+        json={"action_type": "add_member", "target_identifier": u4["public_key"]},
     )
     assert add_u4.status_code == 200
     vid_u4 = add_u4.json()["vote_id"]
@@ -380,7 +380,7 @@ def test_groups_roles_weights_history_blocks_and_succession(temp_users):
     assert client.post(
         f"/groups/{gid}/votes",
         headers=u4["headers"],
-        json={"action_type": "add_member", "target_identifier": u5["private_key"]},
+        json={"action_type": "add_member", "target_identifier": u5["public_key"]},
     ).status_code == 403
 
     # Shared-group messages remain visible even when u2 and u4 block each other
@@ -406,7 +406,7 @@ def test_groups_roles_weights_history_blocks_and_succession(temp_users):
     assert client.post(
         f"/groups/{gid}/votes",
         headers=u4["headers"],
-        json={"action_type": "add_member", "target_identifier": u1["private_key"]},
+        json={"action_type": "add_member", "target_identifier": u1["public_key"]},
     ).status_code == 409
 
     # Remaining admins (u2, u3) vote equally; candidate may be any remaining member (u4)!
@@ -463,7 +463,7 @@ def test_group_capacity_checked_on_accept_not_invite(temp_users):
             pv = client.post(
                 f"/groups/{gid}/votes",
                 headers=u1["headers"],
-                json={"action_type": "add_member", "target_identifier": target["private_key"]},
+                json={"action_type": "add_member", "target_identifier": target["public_key"]},
             )
             assert pv.status_code == 200
             assert client.post(

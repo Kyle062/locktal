@@ -4,7 +4,12 @@ import { listChatHistory } from "./chatsApi.js";
 import { formatChatTime } from "../../utils/time.js";
 import Icon from "../../components/Icon.jsx";
 
-export default function ChatHistory({ sessionToken, refreshKey, onOpenChat }) {
+export default function ChatHistory({
+  sessionToken,
+  currentUserId,
+  refreshKey,
+  onOpenChat,
+}) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,7 +27,7 @@ export default function ChatHistory({ sessionToken, refreshKey, onOpenChat }) {
       setError("");
 
       try {
-        const result = await listChatHistory(sessionToken);
+        const result = await listChatHistory(sessionToken, currentUserId);
         if (!cancelled) setHistory(result.history || []);
       } catch (err) {
         if (!cancelled && showLoading) {
@@ -40,7 +45,7 @@ export default function ChatHistory({ sessionToken, refreshKey, onOpenChat }) {
     return () => {
       cancelled = true;
     };
-  }, [sessionToken, refreshKey]);
+  }, [sessionToken, currentUserId, refreshKey]);
 
   return (
     <section className="contacts-list">

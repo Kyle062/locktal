@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   BadgeCheck,
-  KeyRound,
   LoaderCircle,
   MessageSquare,
   Search,
@@ -12,35 +11,21 @@ import {
 import { findUserByKey, sendMessageRequest } from "./contactsApi.js";
 import { KEY_PATTERN, normalizeKey } from "../../logic/keyValidation.js";
 import {
-  SEARCH_MODES as MODES,
   RELATIONSHIP_LABELS,
   REQUEST_RESULT_MESSAGES,
   canSendRequest,
-  keyTypeMismatchMessage,
   relationshipPillClass,
 } from "../../logic/contactRules.js";
 import BlockButton from "./BlockButton.jsx";
 import Icon from "../../components/Icon.jsx";
 
 export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat }) {
-  const [mode, setMode] = useState("private");
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendingId, setSendingId] = useState(null);
   const [message, setMessage] = useState("");
-
-  const copy = MODES[mode];
-
-  function switchMode(nextMode) {
-    if (nextMode === mode) return;
-
-    setMode(nextMode);
-    setUsers([]);
-    setSearched(false);
-    setMessage("");
-  }
 
   async function handleSearch(event) {
     event.preventDefault();
@@ -52,7 +37,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
     setMessage("");
 
     if (!KEY_PATTERN.test(value)) {
-      setMessage(`Enter the full ${copy.field.toLowerCase()}: 64 letters and numbers.`);
+      setMessage("Enter the full public key: 64 letters and numbers.");
       return;
     }
 
@@ -60,13 +45,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
 
     try {
       const result = await findUserByKey(sessionToken, value);
-      const matches = result.users.filter((user) => user.key_type === mode);
-
-      if (result.users.length > 0 && matches.length === 0) {
-        setMessage(keyTypeMismatchMessage(mode));
-        return;
-      }
-
+      const matches = (result.users || []).filter((user) => user.key_type === "public");
       setUsers(matches);
       setSearched(true);
     } catch (error) {
@@ -84,10 +63,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
 
     try {
       const result = await sendMessageRequest(sessionToken, user.user_id);
-
-      setMessage(
-        REQUEST_RESULT_MESSAGES[result.result] || "Request processed.",
-      );
+      setMessage(REQUEST_RESULT_MESSAGES[result.result] || "Request processed.");
       onRequestChanged();
     } catch (error) {
       setMessage(error.message || "Could not send the request.");
@@ -103,25 +79,12 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
         <h3>Find people</h3>
       </div>
 
-      <div className="key-mode-switch" role="tablist" aria-label="Search by key type">
-        {Object.entries(MODES).map(([id, item]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={mode === id}
-            className={mode === id ? "active" : ""}
-            onClick={() => switchMode(id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <p className="user-search-note">{copy.note}</p>
+      <p className="user-search-note">
+        Enter a contact's 64-character public key. The private key is never used for contact lookup.
+      </p>
 
       <form className="registration-form" onSubmit={handleSearch}>
-        <label htmlFor="user-search-query">{copy.field}</label>
+        <label htmlFor="user-search-query">Public key</label>
         <input
           id="user-search-query"
           value={query}
@@ -129,7 +92,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
           maxLength={64}
           autoComplete="off"
           spellCheck={false}
-          placeholder={copy.placeholder}
+          placeholder="64-character public key"
           required
         />
         <button type="submit" disabled={loading}>
@@ -140,7 +103,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
       {message && <p className="registration-notice" role="status">{message}</p>}
 
       {searched && !loading && users.length === 0 && (
-        <p className="device-hint">{copy.empty}</p>
+        <p className="device-hint">No public profile matches that key.</p>
       )}
 
       {users.map((user) => {
@@ -165,8 +128,8 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
 
             <div className="device-meta">
               <span className="user-key-note">
-                <Icon icon={mode === "private" ? KeyRound : BadgeCheck} size={14} />
-                {mode === "private" ? "Private key verified" : "Public profile verified"}
+                <Icon icon={BadgeCheck} size={14} />
+                Public profile verified
               </span>
               <span className={`status-pill ${relationshipPillClass(status)}`}>
                 <Icon icon={ShieldCheck} size={12} />
@@ -175,7 +138,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
             </div>
 
             <div className="button-row">
-              {mode === "private" && status === "accepted" && onOpenChat && (
+              {status === "accepted" && onOpenChat && (
                 <button
                   type="button"
                   onClick={() => onOpenChat({ user_id: user.user_id, display_name: user.display_name })}
@@ -193,14 +156,7 @@ export default function UserSearch({ sessionToken, onRequestChanged, onOpenChat 
                   {sendingId === user.user_id ? (
                     <><Icon icon={LoaderCircle} size={15} className="spin" /> Sending...</>
                   ) : (
-                    <>
-                      <Icon icon={Send} size={15} />{" "}
-                      {status === "pending_incoming"
-                        ? "Accept incoming request"
-                        : mode === "public"
-                          ? "Send intro request"
-                          : "Send chat request"}
-                    </>
+                    <><Icon icon={Send} size={15} /> Send chat request</>
                   )}
                 </button>
               )}

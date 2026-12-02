@@ -13,7 +13,8 @@ export const ACTION_LABELS = {
 };
 
 export function isValidMemberIdentifier(value) {
-  return /^(?:[0-9a-f]{32}|[0-9a-f]{64})$/.test(String(value || "").trim());
+  // Group membership is identified by the public profile key, never a private key.
+  return /^[0-9a-f]{64}$/.test(String(value || "").trim());
 }
 
 export function voteStatusClass(status) {

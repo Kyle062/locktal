@@ -1621,3 +1621,105 @@
     font-size: 16px;
   }
 }
+
+/* ---------- Top-right notifications ---------- */
+
+.ws-header-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.notification-center {
+  position: relative;
+}
+
+.notification-toggle {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  color: var(--ws-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.notification-toggle:hover,
+.notification-toggle[aria-expanded="true"] {
+  background: var(--ws-surface);
+  border-color: var(--ws-border);
+}
+
+.notification-toggle:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+.notification-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  color: #ffffff;
+  background: #d9363e;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.notification-dropdown {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  background: var(--ws-panel);
+  border: 1px solid var(--ws-border);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  transform-origin: top right;
+  animation: notification-dropdown-in 140ms ease-out;
+}
+
+.notification-dropdown .notification-list {
+  padding: 0;
+  background: transparent;
+}
+
+.notification-dropdown .notification-card {
+  margin-bottom: 8px;
+}
+
+.notification-dropdown-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.notification-dropdown-footer button {
+  min-height: 40px;
+}
+
+@keyframes notification-dropdown-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-dropdown { animation: none; }
+}

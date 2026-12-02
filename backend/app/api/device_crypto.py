@@ -35,6 +35,27 @@ def load_device_public_key(encoded_spki: str):
     return key, key_bytes
 
 
+def load_ecdh_public_key(encoded_spki: str):
+    """Load and validate a Base64 DER SPKI ECDH P-256 public key."""
+    key_bytes = decode_base64(encoded_spki)
+
+    if len(key_bytes) > 256:
+        raise ValueError("Public key is too large.")
+
+    try:
+        key = serialization.load_der_public_key(key_bytes)
+    except (TypeError, ValueError):
+        raise ValueError("Invalid public key.") from None
+
+    if not isinstance(key, ec.EllipticCurvePublicKey):
+        raise ValueError("Public key must be an EC key.")
+
+    if not isinstance(key.curve, ec.SECP256R1):
+        raise ValueError("Public key must use P-256.")
+
+    return key, key_bytes
+
+
 def verify_device_signature(public_key, message: bytes, signature: bytes) -> bool:
     """
     Web Crypto returns a P-256 ECDSA signature as 64 raw bytes: r || s.

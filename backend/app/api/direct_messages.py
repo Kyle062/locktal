@@ -16,7 +16,7 @@ class SendMessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     recipient_user_id: str = Field(min_length=32, max_length=32)
-    body: str = Field(min_length=1, max_length=4000)
+    body: str = Field(min_length=1, max_length=500000)
 
 
 def validate_pair(user_id: str, other_user_id: str):

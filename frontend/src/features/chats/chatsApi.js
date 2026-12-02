@@ -52,10 +52,33 @@ export async function markMessagesSeen(token, contactId, messageIds) {
   return readResponse(response);
 }
 
-export async function listChatHistory(token) {
+export async function listChatHistory(token, currentUserId) {
   const response = await fetch(`${API_URL}/direct-messages/history`, {
     headers: authHeaders(token),
   });
 
-  return readResponse(response);
+  const result = await readResponse(response);
+  const { decryptMessages } = await import("../../crypto/e2ee.js");
+  const history = await Promise.all(
+    (result.history || []).map(async (item) => {
+      if (!item.last_message || !currentUserId) return item;
+
+      const contactId = item.user_id;
+      const [decrypted] = await decryptMessages(
+        [
+          {
+            message_id: `history-${item.user_id}`,
+            body: item.last_message,
+            sender_user_id: item.last_message_from_me ? currentUserId : contactId,
+            recipient_user_id: item.last_message_from_me ? contactId : currentUserId,
+          },
+        ],
+        currentUserId,
+      );
+
+      return { ...item, last_message: decrypted.body };
+    }),
+  );
+
+  return { ...result, history };
 }

@@ -1,3 +1,4 @@
+import base64
 import re
 
 import pymysql
@@ -158,4 +159,40 @@ def read_user_public_key(
         "public_key": public_key,
         "fingerprint": _format_fingerprint(public_key),
         "relationship_status": status,
+    }
+
+
+@router.get("/{user_id}/encryption-keys")
+def get_user_encryption_keys(
+    user_id: str,
+    authorization: str | None = Header(default=None),
+):
+    get_session(authorization)
+
+    if not USER_ID_PATTERN.fullmatch(user_id):
+        raise HTTPException(status_code=400, detail="Invalid user ID.")
+
+    try:
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT device_id, encryption_public_key_spki
+                    FROM devices
+                    WHERE user_id = %s AND revoked_at IS NULL AND encryption_public_key_spki IS NOT NULL
+                    """,
+                    (user_id,),
+                )
+                rows = cursor.fetchall()
+        finally:
+            connection.close()
+    except (pymysql.MySQLError, OSError):
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+
+    return {
+        "devices": [
+            {"device_id": row[0], "encryption_public_key_spki": base64.b64encode(row[1]).decode("ascii")}
+            for row in rows
+        ]
     }

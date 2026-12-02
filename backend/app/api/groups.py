@@ -1,3 +1,4 @@
+import base64
 from fractions import Fraction
 import re
 import threading
@@ -57,7 +58,7 @@ class RespondInvitationRequest(BaseModel):
 class SendGroupMessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    body: str = Field(min_length=1, max_length=4000)
+    body: str = Field(min_length=1, max_length=500000)
 
 
 def ensure_tables(connection) -> None:
@@ -777,6 +778,24 @@ def respond_to_invitation(
                     member_ids = existing_members + [user_id]
                     result = "accepted"
 
+            notification_type = (
+                "group_invitation_accepted"
+                if result in ("accepted", "already_member")
+                else "group_invitation_declined"
+            )
+            notification_message = (
+                "Your group invitation was accepted."
+                if result in ("accepted", "already_member")
+                else "Your group invitation was declined."
+            )
+            cursor.execute(
+                """
+                INSERT INTO notifications (user_id, notification_type, message)
+                VALUES (%s, %s, %s)
+                """,
+                (invited_by, notification_type, notification_message),
+            )
+
         connection.commit()
         committed = True
     except HTTPException:
@@ -793,6 +812,7 @@ def respond_to_invitation(
         list(set(member_ids) | {user_id}),
         {"type": "group_update", "group_id": group_id},
     )
+    hub.publish([invited_by], {"type": "notification"})
 
     return {"result": result, "group_id": group_id}
 
@@ -1250,11 +1270,25 @@ def cast_group_vote(
                             "UPDATE group_members SET role = 'admin' WHERE group_id = %s AND user_id = %s",
                             (group_id, target_user_id),
                         )
+                        cursor.execute(
+                            """
+                            INSERT INTO notifications (user_id, notification_type, message)
+                            VALUES (%s, 'group_promoted', 'You were promoted to admin.')
+                            """,
+                            (target_user_id,),
+                        )
                         _cancel_pending_normal_votes(cursor, group_id, exclude_vote_id=vote_id)
                     elif action_type == "demote_admin":
                         cursor.execute(
                             "UPDATE group_members SET role = 'member' WHERE group_id = %s AND user_id = %s",
                             (group_id, target_user_id),
+                        )
+                        cursor.execute(
+                            """
+                            INSERT INTO notifications (user_id, notification_type, message)
+                            VALUES (%s, 'group_demoted', 'You were demoted to member.')
+                            """,
+                            (target_user_id,),
                         )
                         _cancel_pending_normal_votes(cursor, group_id, exclude_vote_id=vote_id)
                     elif action_type == "remove_member":
@@ -1543,3 +1577,55 @@ def send_group_message(
     )
 
     return {"result": "sent"}
+
+
+@router.get("/{group_id}/encryption-keys")
+def get_group_encryption_keys(
+    group_id: int,
+    authorization: str | None = Header(default=None),
+):
+    session = get_session(authorization)
+    user_id = session["user_id"]
+
+    connection = None
+    try:
+        connection = get_connection()
+        with connection.cursor() as cursor:
+            _require_membership(cursor, group_id, user_id)
+            cursor.execute(
+                """
+                SELECT gm.user_id, d.device_id, d.encryption_public_key_spki
+                FROM group_members gm
+                LEFT JOIN devices d ON d.user_id = gm.user_id AND d.revoked_at IS NULL AND d.encryption_public_key_spki IS NOT NULL
+                WHERE gm.group_id = %s
+                """,
+                (group_id,),
+            )
+            rows = cursor.fetchall()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    finally:
+        if connection:
+            connection.close()
+
+    # Structure as list of targets for encryption
+    targets = []
+    for row in rows:
+        member_id, device_id, enc_key = row
+        if device_id and enc_key:
+            targets.append({
+                "user_id": member_id,
+                "device_id": device_id,
+                "encryption_public_key_spki": base64.b64encode(enc_key).decode("ascii") if isinstance(enc_key, bytes) else enc_key
+            })
+        else:
+            # ensure we at least return the member so the frontend knows if keys are missing
+            if not any(t["user_id"] == member_id for t in targets):
+                targets.append({
+                    "user_id": member_id,
+                    "device_id": None,
+                    "encryption_public_key_spki": None
+                })
+    return {"targets": targets}

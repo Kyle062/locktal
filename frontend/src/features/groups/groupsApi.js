@@ -1,5 +1,7 @@
 import { API_URL, authHeaders, readResponse } from "../../services/httpClient.js";
-
+import { encryptMessage, decryptMessages } from "../../crypto/e2ee.js";
+import { listGroupEncryptionKeys, ensureCurrentDeviceEncryptionKey } from "../../services/e2eeApi.js";
+// Group encryption keys come from the backend; no private keys leave the browser.
 function auth(token) {
   return authHeaders(token);
 }
@@ -33,7 +35,7 @@ export async function renameGroup(token, groupId, name) {
 export async function listGroupDetails(token, groupId) {
   return readResponse(
     await fetch(`${API_URL}/groups/${groupId}/members`, {
-      headers: authHeaders(token),
+      headers: auth(token),
     }),
   );
 }
@@ -86,25 +88,43 @@ export async function leaveGroup(token, groupId) {
   return readResponse(
     await fetch(`${API_URL}/groups/${groupId}/leave`, {
       method: "POST",
-      headers: authHeaders(token),
+      headers: auth(token),
     }),
   );
 }
 
-export async function listGroupMessages(token, groupId) {
-  return readResponse(
+export async function listGroupMessages(token, groupId, userId) {
+  const result = await readResponse(
     await fetch(`${API_URL}/groups/${groupId}/messages`, {
-      headers: authHeaders(token),
+      headers: auth(token),
     }),
   );
+
+  const messages = await decryptMessages(result.messages || [], userId);
+  return { ...result, messages };
 }
 
-export async function sendGroupMessage(token, groupId, body) {
+export async function sendGroupMessage(token, groupId, body, userId) {
+  if (!userId) throw new Error("Missing current user for encryption.");
+
+  await ensureCurrentDeviceEncryptionKey(token, userId);
+
+  const targets = await listGroupEncryptionKeys(token, groupId);
+
+  const targetDevices = (targets.targets || [])
+    .filter((target) => target.encryption_public_key_spki);
+
+  if (targetDevices.length === 0) {
+    throw new Error("Group has no encrypted devices yet. Ask members to open the updated app.");
+  }
+
+  const encryptedBody = await encryptMessage(body, targetDevices);
+
   return readResponse(
     await fetch(`${API_URL}/groups/${groupId}/messages`, {
       method: "POST",
       headers: authHeaders(token, true),
-      body: JSON.stringify({ body }),
+      body: JSON.stringify({ body: encryptedBody }),
     }),
   );
 }

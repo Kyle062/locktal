@@ -24,6 +24,17 @@ export async function generateDeviceKeys() {
   );
 }
 
+export async function generateEncryptionKeys() {
+  return window.crypto.subtle.generateKey(
+    {
+      name: "ECDH",
+      namedCurve: "P-256",
+    },
+    false,
+    ["deriveKey"],
+  );
+}
+
 export async function exportPublicKey(publicKey) {
   const spki = await window.crypto.subtle.exportKey("spki", publicKey);
   return bytesToBase64(spki);

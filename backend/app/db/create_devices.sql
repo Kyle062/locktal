@@ -3,6 +3,7 @@ CREATE TABLE devices (
     user_id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     device_name VARCHAR(100) NOT NULL,
     public_key_spki BLOB NOT NULL,
+    encryption_public_key_spki BLOB NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_activity_at TIMESTAMP NULL DEFAULT NULL,
     revoked_at TIMESTAMP NULL DEFAULT NULL,

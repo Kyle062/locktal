@@ -11,6 +11,11 @@ import useStickToBottom from "../../hooks/useStickToBottom.js";
 import { formatDateTime } from "../../utils/time.js";
 import Icon from "../../components/Icon.jsx";
 import MessageText from "../../components/MessageText.jsx";
+import { decryptMessages, encryptMessage } from "../../crypto/e2ee.js";
+import {
+  ensureCurrentDeviceEncryptionKey,
+  listUserEncryptionKeys,
+} from "../../services/e2eeApi.js";
 
 export default function DirectChat({
   account,
@@ -102,13 +107,21 @@ export default function DirectChat({
       }
 
       try {
+        const currentDevice = await ensureCurrentDeviceEncryptionKey(
+          sessionToken,
+          account.user_id,
+        );
         const result = await listMessages(sessionToken, contact.user_id);
+        const decryptedMessages = await decryptMessages(
+          result.messages || [],
+          currentDevice,
+        );
 
         if (mounted.current) {
-          setMessages(result.messages);
+          setMessages(decryptedMessages);
           setError("");
-          acknowledgeReceived(result.messages);
-          markLoadedSeen(result.messages);
+          acknowledgeReceived(decryptedMessages);
+          markLoadedSeen(decryptedMessages);
         }
       } catch (err) {
         if (mounted.current) {
@@ -170,7 +183,25 @@ export default function DirectChat({
     setError("");
 
     try {
-      await sendMessage(sessionToken, contact.user_id, body);
+      await ensureCurrentDeviceEncryptionKey(sessionToken, account.user_id);
+      const [recipientKeys, ownKeys] = await Promise.all([
+        listUserEncryptionKeys(sessionToken, contact.user_id),
+        listUserEncryptionKeys(sessionToken, account.user_id),
+      ]);
+
+      if (!recipientKeys.targets?.length) {
+        throw new Error("The contact has not enabled encryption on any device.");
+      }
+
+      const targets = [...(ownKeys.targets || []), ...recipientKeys.targets];
+      const uniqueTargets = targets.filter(
+        (target, index) =>
+          targets.findIndex((item) => item.device_id === target.device_id) ===
+          index,
+      );
+      const encryptedBody = await encryptMessage(body, uniqueTargets);
+
+      await sendMessage(sessionToken, contact.user_id, encryptedBody);
 
       if (mounted.current) {
         setDraft("");

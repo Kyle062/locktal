@@ -76,7 +76,7 @@ export default function GroupManager({
       try {
         const [detailsResult, messagesResult] = await Promise.all([
           listGroupDetails(sessionToken, groupId),
-          listGroupMessages(sessionToken, groupId),
+          listGroupMessages(sessionToken, groupId, account?.user_id),
         ]);
         setActiveGroup(detailsResult.group);
         setMembers(detailsResult.members || []);
@@ -97,7 +97,7 @@ export default function GroupManager({
         if (showLoading) setChatLoading(false);
       }
     },
-    [sessionToken],
+    [sessionToken, account?.user_id],
   );
 
   useRealtime((event) => {
@@ -112,7 +112,7 @@ export default function GroupManager({
       activeGroup &&
       event.group_id === activeGroup.group_id
     ) {
-      listGroupMessages(sessionToken, activeGroup.group_id)
+      listGroupMessages(sessionToken, activeGroup.group_id, account?.user_id)
         .then((result) => setMessages(result.messages || []))
         .catch(() => {});
     }
@@ -188,7 +188,7 @@ export default function GroupManager({
     if (!activeGroup || busy) return;
     const value = suggestKey.trim().toLowerCase();
     if (!isValidMemberIdentifier(value)) {
-      setChatError("Enter a full 64-character private chat key.");
+      setChatError("Enter a full 64-character public key.");
       return;
     }
     setBusy(true);
@@ -275,10 +275,10 @@ export default function GroupManager({
     setBusy(true);
     setChatError("");
     try {
-      await sendGroupMessage(sessionToken, activeGroup.group_id, body);
+      await sendGroupMessage(sessionToken, activeGroup.group_id, body, account?.user_id);
       setDraft("");
       pinToBottom();
-      const result = await listGroupMessages(sessionToken, activeGroup.group_id);
+      const result = await listGroupMessages(sessionToken, activeGroup.group_id, account?.user_id);
       setMessages(result.messages || []);
     } catch (err) {
       setChatError(err.message || "Could not send group message.");
@@ -507,9 +507,9 @@ export default function GroupManager({
           <p className="direct-chat-warning">
             <Icon icon={ShieldAlert} size={16} />
             <span>
-              Group messages are server-relayed (a vetted group encryption
-              protocol is not yet enabled). Removed members retain anything they
-              previously viewed or copied.
+              Group messages are end-to-end encrypted in your browser; the
+              server relays opaque ciphertext. Removed members retain anything
+              they previously viewed or copied.
             </span>
           </p>
 
@@ -541,7 +541,7 @@ export default function GroupManager({
               {!isPaused && (
                 <form className="registration-form" onSubmit={handleSuggestMember}>
                   <label htmlFor="group-member-id">
-                    Suggest a member to invite (by private chat key)
+                    Suggest a member to invite (by public key)
                   </label>
                   <div className="inline-input-row">
                     <input
@@ -549,7 +549,7 @@ export default function GroupManager({
                       value={suggestKey}
                       onChange={(e) => setSuggestKey(e.target.value)}
                       maxLength={64}
-                      placeholder="64-character private chat key"
+                      placeholder="64-character public key"
                       autoComplete="off"
                       spellCheck={false}
                     />

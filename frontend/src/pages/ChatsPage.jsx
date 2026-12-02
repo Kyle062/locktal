@@ -31,11 +31,12 @@ export default function ChatsPage({
           <Icon icon={MessageSquare} size={34} strokeWidth={1.5} />
         </div>
         <h3>Your messages</h3>
-        <p>Pick up a recent chat or find someone with their private key.</p>
+        <p>Pick up a recent chat or find someone with their public key.</p>
       </div>
       {!isWide && (
         <ChatHistory
           sessionToken={sessionToken}
+          currentUserId={account?.user_id}
           refreshKey={historyKey}
           onOpenChat={onOpenChatHistory}
         />

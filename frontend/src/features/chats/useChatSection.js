@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRealtime } from "../../hooks/useRealtime.js";
-import {
-  findUserByKey,
-  getUserPublicProfile,
-} from "../contacts/contactsApi.js";
+import { getUserPublicProfile } from "../contacts/contactsApi.js";
 
 export default function useChatSection({ sessionToken }) {
   const [selectedContact, setSelectedContact] = useState(null);
   const [contactProfile, setContactProfile] = useState(null);
-  const [historyTarget, setHistoryTarget] = useState(null);
-  const [historyBusy, setHistoryBusy] = useState(false);
-  const [historyError, setHistoryError] = useState("");
   const [historyKey, setHistoryKey] = useState(0);
 
   useEffect(() => {
@@ -46,50 +40,21 @@ export default function useChatSection({ sessionToken }) {
     setSelectedContact(contact);
   }, []);
 
-  function askForHistoryKey(contact) {
-    setHistoryTarget(contact);
-    setHistoryError("");
-  }
-
-  async function confirmHistoryKey(key) {
-    if (!historyTarget || historyBusy) return;
-
-    setHistoryBusy(true);
-    setHistoryError("");
-
-    try {
-      const result = await findUserByKey(sessionToken, key);
-      const match = result.users.find((user) => user.key_type === "private");
-
-      if (!match || match.user_id !== historyTarget.user_id) {
-        setHistoryError(
-          `That private key does not belong to ${historyTarget.display_name}.`,
-        );
-        return;
-      }
-
-      const contact = historyTarget;
-      setHistoryTarget(null);
-      openChat(contact);
-    } catch (error) {
-      setHistoryError(error.message || "Could not check that key.");
-    } finally {
-      setHistoryBusy(false);
-    }
-  }
+  // Opening recent history does not require re-entering any private key.
+  const askForHistoryKey = useCallback((contact) => {
+    setSelectedContact(contact);
+  }, []);
 
   return {
     selectedContact,
     contactProfile,
-    historyTarget,
-    historyBusy,
-    historyError,
+    historyTarget: null,
+    historyBusy: false,
+    historyError: "",
     historyKey,
     openChat,
     askForHistoryKey,
-    confirmHistoryKey,
-    closeHistoryPrompt: () => {
-      if (!historyBusy) setHistoryTarget(null);
-    },
+    confirmHistoryKey: async () => {},
+    closeHistoryPrompt: () => {},
   };
 }

@@ -110,7 +110,7 @@ def find_account_by_key(
     exclude_user_id: str | None = None,
 ):
     """Return (user_id, display_name, key_type) for a key, or None."""
-    if not PRIVATE_KEY_PATTERN.fullmatch(key):
+    if not PRIVATE_KEY_PATTERN.fullmatch(key) and not PUBLIC_KEY_PATTERN.fullmatch(key):
         return None
 
     column, encrypted = _hash_column(cursor)
@@ -150,11 +150,7 @@ def find_account_by_key(
 
 
 def resolve_contact_identifier(cursor, identifier: str, exclude_user_id: str):
-    """Resolve a public user ID or private key to a user ID.
-
-    Public keys are intentionally not accepted here: group membership and
-    direct chats need the private key that the owner shared with you.
-    """
+    """Resolve a public user ID or public key to a user ID."""
     value = (identifier or "").strip().lower()
 
     if USER_ID_PATTERN.fullmatch(value):
@@ -162,9 +158,9 @@ def resolve_contact_identifier(cursor, identifier: str, exclude_user_id: str):
         row = cursor.fetchone()
         return row[0] if row else None
 
-    if PRIVATE_KEY_PATTERN.fullmatch(value):
+    if PUBLIC_KEY_PATTERN.fullmatch(value):
         match = find_account_by_key(cursor, value, exclude_user_id)
-        if match and match[2] == "private":
+        if match and match[2] == "public":
             return match[0]
 
     return None
